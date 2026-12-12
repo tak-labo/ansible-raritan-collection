@@ -4,6 +4,24 @@ taklabo.raritan_xerus Release Notes
 
 .. contents:: Topics
 
+v1.2.0
+======
+
+New Modules
+-----------
+
+- ``taklabo.raritan_xerus.role`` - Create, update and delete custom user roles and their privileges
+
+Minor Changes
+-------------
+
+- ``user_account`` - Added ``roles`` option to assign roles by name (compared as a set; unknown names fail with the list of available roles)
+
+Bugfixes
+--------
+
+- ``event_rule`` - No longer fails in check mode when a referenced action does not exist yet (e.g. created by an earlier task in the same run); warns and reports ``changed`` instead
+
 v1.1.2
 ======
 
