@@ -170,6 +170,21 @@ class TestEventRule:
         module.fail_json.assert_called_once()
         assert 'Nonexistent Action' in module.fail_json.call_args[1]['msg']
 
+    def test_check_mode_missing_action_reports_change_with_warning(self):
+        # In check mode the action may be created by an earlier task of the same run
+        # (that task did not really create it), so this must not fail.
+        module = make_module(base_params(action_names=['Created Earlier']), check_mode=True)
+        with patch('event_rule.get_agent') as mga, \
+             patch('event_rule.event') as mev:
+            engine = self._setup(mga, mev)
+            event_rule.run_module(module)
+        module.fail_json.assert_not_called()
+        module.warn.assert_called_once()
+        assert 'Created Earlier' in module.warn.call_args[0][0]
+        engine.addRule.assert_not_called()
+        engine.modifyRule.assert_not_called()
+        module.exit_json.assert_called_once_with(changed=True)
+
     def test_check_mode_does_not_call_add(self):
         module = make_module(base_params(), check_mode=True)
         with patch('event_rule.get_agent') as mga, \

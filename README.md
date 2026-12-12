@@ -88,6 +88,8 @@ Server and suffix lists are compared order-insensitively.
 | `auto_rearm` | bool | no (default: true) | Automatically rearm after firing |
 | `state` | str | no (default: present) | `present` to create/update, `absent` to delete |
 
+In check mode, an action listed in `action_names` that does not exist yet (for example one created by an earlier `syslog_action` task of the same run, which check mode does not really create) produces a warning and `changed: true` instead of a failure. Outside check mode a missing action still fails.
+
 ### inlet_config
 
 | Parameter | Type | Required | Description |
