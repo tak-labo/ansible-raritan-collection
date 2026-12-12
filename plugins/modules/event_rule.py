@@ -109,15 +109,11 @@ MATCH_TYPE_MAP = {
 }
 
 
-def _resolve_action_ids(action_names, all_actions, module):
+def _resolve_action_ids(action_names, all_actions):
+    """Return (ids, missing names)."""
     name_to_id = {a.name: a.id for a in all_actions}
-    ids = []
-    for n in action_names:
-        if n not in name_to_id:
-            module.fail_json(msg='Action not found: {!r}'.format(n))
-            return None
-        ids.append(name_to_id[n])
-    return ids
+    missing = [n for n in action_names if n not in name_to_id]
+    return [name_to_id[n] for n in action_names if n in name_to_id], missing
 
 
 def _rule_matches(rule, action_ids, event_id, match_type, enabled, auto_rearm):
@@ -171,8 +167,15 @@ def run_module(module):
         return
 
     # state == 'present'
-    action_ids = _resolve_action_ids(p.get('action_names') or [], all_actions, module)
-    if action_ids is None:
+    action_ids, missing = _resolve_action_ids(p.get('action_names') or [], all_actions)
+    if missing:
+        if module.check_mode:
+            # An earlier task of the same run may create these actions; in check mode it did not.
+            module.warn('Action(s) not found: {}. Assuming they are created by an earlier task; '
+                        'reporting a change without checking the rule.'.format(', '.join(missing)))
+            module.exit_json(changed=True)
+            return
+        module.fail_json(msg='Action not found: {}'.format(', '.join(repr(n) for n in missing)))
         return
 
     event_id = p.get('event_id') or ['**']
