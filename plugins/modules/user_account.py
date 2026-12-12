@@ -8,6 +8,7 @@ description:
     SNMPv3 settings idempotently.
   - When state is absent, deletes the user if it exists.
   - Passphrases are write-only and are not included in the idempotency check.
+  - Roles are given by name and compared as a set, so their order does not matter.
   - Due to Raritan API design, applying changes also sets the target user's
     password via new_password. If no settings change is detected, new_password
     is never sent to the PDU.
@@ -50,6 +51,13 @@ options:
       updated). Not used when settings are already in the desired state.
     type: str
     no_log: true
+  roles:
+    description: >
+      Names of the roles assigned to the user (for example C(Admin), C(Operator) or a
+      custom role). Replaces the user's current roles; compared as a set. Every name must
+      already exist on the PDU. When omitted, the user's roles are left unchanged.
+    type: list
+    elements: str
   snmp_v3_enabled:
     description: Enable SNMPv3 for this user.
     type: bool
@@ -98,6 +106,17 @@ EXAMPLES = r"""
     use_auth_passphrase_as_priv_passphrase: true
     state: present
 
+- name: Read-only monitoring user with a custom role
+  taklabo.raritan_xerus.user_account:
+    host: 192.168.1.100
+    username: admin
+    password: secret
+    validate_certs: false
+    target_user: monitor
+    new_password: Passw0rd!
+    roles: [monitor]
+    state: present
+
 - name: Delete user
   taklabo.raritan_xerus.user_account:
     host: 192.168.1.100
@@ -124,6 +143,7 @@ except ImportError:
 from raritan.rpc import usermgmt
 
 USER_MANAGER_TARGET = '/auth/user'
+ROLE_MANAGER_TARGET = '/auth/role'
 USER_TARGET_TEMPLATE = '/auth/user/{}'
 
 SEC_LEVEL_MAP = {
@@ -197,6 +217,25 @@ def _configure_snmp(s, p):
     return changed
 
 
+def _resolve_role_ids(agent, names):
+    """Map role names to role IDs. Raises ValueError naming unknown roles."""
+    roles = usermgmt.RoleManager(ROLE_MANAGER_TARGET, agent).getAllRoles()
+    by_name = {r.name: r.id for r in roles}
+    unknown = [n for n in names if n not in by_name]
+    if unknown:
+        raise ValueError('Unknown role(s) {}; available: {}'.format(
+            ', '.join(unknown), ', '.join(sorted(by_name))))
+    return sorted({by_name[n] for n in names})
+
+
+def _configure_roles(info, role_ids):
+    """Set info.roleIds when it differs as a set. Returns True if changed."""
+    if role_ids is None or set(info.roleIds or []) == set(role_ids):
+        return False
+    info.roleIds = list(role_ids)
+    return True
+
+
 def run_module(module):
     p = module.params
 
@@ -213,6 +252,14 @@ def run_module(module):
 
     state = p.get('state', 'present')
     target_user = p['target_user']
+
+    role_ids = None
+    if state == 'present' and p.get('roles') is not None:
+        try:
+            role_ids = _resolve_role_ids(agent, p['roles'])
+        except Exception as e:
+            module.fail_json(msg='Failed to resolve roles: {}'.format(e))
+            return
 
     try:
         mgr = usermgmt.UserManager(USER_MANAGER_TARGET, agent)
@@ -256,6 +303,7 @@ def run_module(module):
                 user = usermgmt.User(USER_TARGET_TEMPLATE.format(target_user), agent)
                 info = user.getInfo()
                 _configure_snmp(info.snmpV3Settings, p)
+                _configure_roles(info, role_ids)
                 rc2 = user.updateAccountFull(new_pw, info)
                 if rc2 != 0:
                     module.fail_json(msg='Failed to configure user {!r} after creation: error code {}'.format(target_user, rc2))
@@ -277,6 +325,7 @@ def run_module(module):
         return
 
     changed = _configure_snmp(info.snmpV3Settings, p)
+    changed = _configure_roles(info, role_ids) or changed
 
     if changed:
         new_pw = p.get('new_password')
@@ -310,6 +359,7 @@ def main():
             target_user=dict(type='str', required=True),
             state=dict(type='str', default='present', choices=['present', 'absent']),
             new_password=dict(type='str', no_log=True),
+            roles=dict(type='list', elements='str'),
             snmp_v3_enabled=dict(type='bool'),
             sec_level=dict(type='str', choices=list(SEC_LEVEL_MAP)),
             auth_protocol=dict(type='str', choices=list(AUTH_PROTO_MAP)),

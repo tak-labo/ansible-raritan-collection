@@ -244,6 +244,7 @@ Sends syslog messages over UDP only (TCP/TLS are not exposed as module options).
 | `validate_certs` | bool | no (default: true) | Validate TLS certificate |
 | `target_user` | str | yes | Username to manage |
 | `new_password` | str | no | Password for the target user. Required when creating or updating; not sent when no changes detected. |
+| `roles` | list[str] | no | Role names to assign (e.g. `Admin`, `Operator`, or a custom role). Replaces the current roles, compared as a set; each role must already exist. Omit to leave roles unchanged |
 | `snmp_v3_enabled` | bool | no | Enable SNMPv3 for this user |
 | `sec_level` | str | no | SNMPv3 security level (`no_auth_no_priv` / `auth_no_priv` / `auth_priv`) |
 | `auth_protocol` | str | no | Authentication protocol (`md5` / `sha1` / `sha224` / `sha256` / `sha384` / `sha512`) |
