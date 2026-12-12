@@ -254,3 +254,99 @@ class TestUserAccount:
             user_account.run_module(module)
         mgr.deleteAccount.assert_not_called()
         module.exit_json.assert_called_once_with(changed=True)
+
+
+# ----------------------------------------------------------------------
+# roles
+# ----------------------------------------------------------------------
+
+def make_role(role_id, name):
+    r = MagicMock()
+    r.id = role_id
+    r.name = name
+    return r
+
+
+class TestUserAccountRoles:
+    _setup = TestUserAccount._setup
+    ROLES = [make_role(0, 'Admin'), make_role(1, 'Operator'), make_role(2, 'monitor')]
+
+    def _setup_roles(self, mock_get_agent, mock_usermgmt, info, existing_users=None):
+        mgr, user = self._setup(mock_get_agent, mock_usermgmt, info, existing_users)
+        mock_usermgmt.RoleManager.return_value.getAllRoles.return_value = self.ROLES
+        return mgr, user
+
+    @staticmethod
+    def _info_matching_snmp(role_ids):
+        # SNMPv3 already in the desired state, so only roles can cause a change.
+        s = make_snmp_settings(enabled=True, sec_level='AUTH_PRIV', auth_proto='SHA256',
+                               priv_proto='AES128', use_pw_as_auth=True, use_auth_as_priv=True)
+        info = make_user_info(s)
+        info.roleIds = list(role_ids)
+        return info
+
+    def _run(self, params, info, check_mode=False, existing_users=None):
+        module = make_module(params, check_mode=check_mode)
+        with patch('user_account.get_agent') as mga, \
+             patch('user_account.usermgmt') as mum, \
+             patch.dict(user_account.SEC_LEVEL_MAP, {'auth_priv': 'AUTH_PRIV'}), \
+             patch.dict(user_account.AUTH_PROTO_MAP, {'sha256': 'SHA256'}), \
+             patch.dict(user_account.PRIV_PROTO_MAP, {'aes128': 'AES128'}):
+            mgr, user = self._setup_roles(mga, mum, info, existing_users)
+            user_account.run_module(module)
+        return module, mgr, user, mum
+
+    def test_roles_assigned_by_name(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['monitor']), info)
+        assert info.roleIds == [2]
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        module.exit_json.assert_called_once_with(changed=True)
+
+    def test_roles_no_change_when_same_set(self):
+        info = self._info_matching_snmp([2, 1])
+        module, _, user, _ = self._run(base_params(roles=['Operator', 'monitor']), info)
+        user.updateAccountFull.assert_not_called()
+        module.exit_json.assert_called_once_with(changed=False)
+
+    def test_roles_omitted_leaves_role_ids_alone(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, mum = self._run(base_params(), info)
+        assert info.roleIds == [1]
+        mum.RoleManager.assert_not_called()
+        module.exit_json.assert_called_once_with(changed=False)
+
+    def test_unknown_role_fails_with_available_names(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['nosuchrole']), info)
+        module.fail_json.assert_called_once()
+        msg = module.fail_json.call_args[1]['msg']
+        assert 'nosuchrole' in msg and 'monitor' in msg
+        user.updateAccountFull.assert_not_called()
+
+    def test_role_manager_target_path(self):
+        info = self._info_matching_snmp([1])
+        _, _, _, mum = self._run(base_params(roles=['monitor']), info)
+        assert mum.RoleManager.call_args[0][0] == '/auth/role'
+
+    def test_roles_change_needs_new_password(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['monitor'], new_password=None), info)
+        module.fail_json.assert_called_once()
+        assert 'new_password' in module.fail_json.call_args[1]['msg']
+        user.updateAccountFull.assert_not_called()
+
+    def test_roles_check_mode_reports_change_without_update(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['monitor']), info, check_mode=True)
+        user.updateAccountFull.assert_not_called()
+        module.exit_json.assert_called_once_with(changed=True)
+
+    def test_create_user_with_roles(self):
+        info = self._info_matching_snmp([])
+        module, mgr, user, _ = self._run(base_params(target_user='newuser', roles=['monitor']),
+                                         info, existing_users=[])
+        mgr.createAccountFull.assert_called_once()
+        assert info.roleIds == [2]
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        module.exit_json.assert_called_once_with(changed=True)
