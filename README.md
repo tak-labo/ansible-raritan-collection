@@ -35,6 +35,7 @@ of defaulting to the latest.
 | `taklabo.raritan_xerus.pdu_backup` | Download and save a PDU configuration backup locally |
 | `taklabo.raritan_xerus.pdu_config` | Configure PDU-wide settings (name, startup state, cycle delay) |
 | `taklabo.raritan_xerus.pdu_facts` | Collect PDU facts (model, firmware, inlet sensors, outlet states) |
+| `taklabo.raritan_xerus.role` | Manage user roles and their privileges (create/update/delete) |
 | `taklabo.raritan_xerus.snmp_config` | Configure SNMP v2/v3 settings |
 | `taklabo.raritan_xerus.snmp_trap_action` | Manage SNMP trap event actions in the PDU event engine |
 | `taklabo.raritan_xerus.syslog_action` | Manage syslog event actions in the PDU event engine |
@@ -176,6 +177,21 @@ Returns `ansible_facts.pdu` with the following keys:
 | `inlets[]` | List of inlet sensor readings (`voltage_v`, `current_a`, `active_power_w`, `apparent_power_va`, `power_factor`, `line_frequency_hz`, `active_energy_wh`) plus thresholds (`voltage_thresholds`, `current_thresholds`, `active_power_thresholds`, `apparent_power_thresholds`, each a dict with `upper_critical`/`upper_warning`/`lower_warning`/`lower_critical`, `null` when not active) |
 | `outlets[]` | List of outlet states (`number`, `name`, `power_state`, `available`, `current_a`, `active_power_w`) |
 
+### role
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `host` | str | yes | PDU hostname or IP address |
+| `username` | str | yes | Authentication username |
+| `password` | str | yes | Authentication password |
+| `validate_certs` | bool | no (default: true) | Validate TLS certificate |
+| `name` | str | yes | Role name |
+| `description` | str | no | Role description. Omit to keep the current one |
+| `privileges` | list[str] | no | Privileges in CLI form: `viewEverything`, or `name:argument` such as `switchOutlet:all` / `switchOutlet:3`. Entries with the same name are merged. Required on create; omit to keep the current privileges |
+| `state` | str | no (default: present) | `present` to create/update, `absent` to delete |
+
+Privileges are compared as a set of (name, arguments) and validated against the PDU's `getAllPrivileges()` list; unknown names fail with the available list. Roles the PDU marks as locked (`Admin`) cannot be changed or deleted. Assign roles to users with `user_account`'s `roles` option.
+
 ### snmp_config
 
 | Parameter | Type | Required | Description |
@@ -230,6 +246,7 @@ Sends syslog messages over UDP only (TCP/TLS are not exposed as module options).
 | `validate_certs` | bool | no (default: true) | Validate TLS certificate |
 | `target_user` | str | yes | Username to manage |
 | `new_password` | str | no | Password for the target user. Required when creating or updating; not sent when no changes detected. |
+| `roles` | list[str] | no | Role names to assign (e.g. `Admin`, `Operator`, or a custom role). Replaces the current roles, compared as a set; each role must already exist. Omit to leave roles unchanged |
 | `snmp_v3_enabled` | bool | no | Enable SNMPv3 for this user |
 | `sec_level` | str | no | SNMPv3 security level (`no_auth_no_priv` / `auth_no_priv` / `auth_priv`) |
 | `auth_protocol` | str | no | Authentication protocol (`md5` / `sha1` / `sha224` / `sha256` / `sha384` / `sha512`) |
