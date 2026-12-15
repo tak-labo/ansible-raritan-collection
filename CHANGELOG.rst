@@ -4,8 +4,8 @@ taklabo.raritan_xerus Release Notes
 
 .. contents:: Topics
 
-Unreleased
-==========
+v1.3.0
+======
 
 Minor Changes
 -------------
