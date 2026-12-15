@@ -34,7 +34,7 @@
       confirm: true
 
   tasks:
-    - name: Create user {{ target_user }} with SNMPv3
+    - name: "Create SNMPv3 user: {{ target_user }}"
       taklabo.raritan_xerus.user_account:
         host: "{{ pdu_host }}"
         username: "{{ pdu_user }}"

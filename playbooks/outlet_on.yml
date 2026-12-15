@@ -30,4 +30,4 @@
         password: "{{ pdu_pass }}"
         validate_certs: "{{ validate_certs }}"
         outlet: "{{ outlet_number | int }}"
-        state: on
+        state: "on"

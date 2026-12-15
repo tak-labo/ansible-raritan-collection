@@ -1,0 +1,8 @@
+---
+profile: production
+# Lint the user-facing playbooks and the integration test playbook only.
+exclude_paths:
+  - .github/
+  - .venv/
+  - docs/
+  - tests/
