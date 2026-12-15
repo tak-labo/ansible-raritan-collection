@@ -81,7 +81,12 @@ EXAMPLES = r"""
     state: absent
 """
 
-RETURN = r"""# """
+RETURN = r"""
+diff:
+  description: Role before and after the change, shown with C(--diff). Privileges are sorted; arguments are written as C(name:arg).
+  returned: always
+  type: dict
+"""
 
 import sys
 import os
@@ -112,6 +117,19 @@ def _parse_privileges(items):
 
 def _current_privileges(info):
     return {p.name: sorted(set(p.args or [])) for p in info.privileges}
+
+
+def _snapshot(description, privileges):
+    """Diff representation: role details with sorted privileges ('name' or 'name:arg')."""
+    items = []
+    for priv, args in sorted(privileges.items()):
+        items.extend(['{}:{}'.format(priv, a) for a in args] if args else [priv])
+    return {'description': description, 'privileges': sorted(items)}
+
+
+def _diff(name, before, after):
+    return {'before': dict(before or {}, name=name) if before is not None else {},
+            'after': dict(after or {}, name=name) if after is not None else {}}
 
 
 def _build_privileges(desired):
@@ -148,7 +166,8 @@ def run_module(module):
             if rc != 0:
                 module.fail_json(msg='Failed to delete role {!r}: error code {}'.format(name, rc))
                 return
-        module.exit_json(changed=True)
+        module.exit_json(changed=True, diff=_diff(
+            name, _snapshot(existing.info.description, _current_privileges(existing.info)), None))
         return
 
     desired = None
@@ -176,10 +195,12 @@ def run_module(module):
             if rc != 0:
                 module.fail_json(msg='Failed to create role {!r}: error code {}'.format(name, rc))
                 return
-        module.exit_json(changed=True)
+        module.exit_json(changed=True, diff=_diff(
+            name, None, _snapshot(p.get('description') or '', desired)))
         return
 
     info = existing.info
+    before = _snapshot(info.description, _current_privileges(info))
     new_description = p.get('description')
     description_changed = new_description is not None and info.description != new_description
     privileges_changed = desired is not None and _current_privileges(info) != desired
@@ -203,7 +224,8 @@ def run_module(module):
             module.fail_json(msg='Failed to update role {!r}: error code {}'.format(name, rc))
             return
 
-    module.exit_json(changed=changed)
+    after = _snapshot(info.description, desired if privileges_changed else _current_privileges(info))
+    module.exit_json(changed=changed, diff=_diff(name, before, after))
 
 
 def main():
