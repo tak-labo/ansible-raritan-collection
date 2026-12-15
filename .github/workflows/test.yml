@@ -8,12 +8,133 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep in sync with the dev dependency group in pyproject.toml.
+  RARITAN_SDK: raritan==4.3.13.52458
+
 jobs:
-  pytest:
+  ruff:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run pytest
+      - run: uvx ruff check --output-format github .
+
+  # Python / ansible-core pairs follow the ansible-core controller support
+  # matrix. The raritan SDK 4.3.13.52458 declares Python >= 3.8 and is pure
+  # Python; the collection requires ansible-core >= 2.15 (meta/runtime.yml)
+  # and Python >= 3.9 (README), so 2.15 / 3.9 is the floor.
+  unit:
+    name: unit (core ${{ matrix.core }}, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {core: '2.15', python: '3.9'}
+          - {core: '2.17', python: '3.10'}
+          - {core: '2.18', python: '3.11'}
+          - {core: '2.19', python: '3.13'}
+          - {core: '2.20', python: '3.12'}
+          - {core: '2.21', python: '3.13'}
+          - {core: '2.22', python: '3.14'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Run unit tests with coverage
+        env:
+          CORE: ${{ matrix.core }}
+          PYTHON: ${{ matrix.python }}
+        run: |
+          run() {
+            uv run --no-project --python "$PYTHON" \
+              --with "ansible-core~=${CORE}.0" --with "$RARITAN_SDK" \
+              --with pytest --with pytest-cov "$@"
+          }
+          run python -m pytest --cov=plugins --cov-report=
+          {
+            echo "### Coverage: ansible-core ${CORE}, Python ${PYTHON}"
+            echo
+            run python -m coverage report --format=markdown --skip-empty
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Stable check name for branch protection ("pytest" was the only job before).
+  pytest:
+    if: ${{ always() }}
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every unit matrix job to pass
+        env:
+          RESULT: ${{ needs.unit.result }}
+        run: |
+          echo "unit matrix result: ${RESULT}"
+          test "${RESULT}" = "success"
+
+  sanity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # ansible-test needs the ansible_collections/<namespace>/<name> layout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ansible_collections/taklabo/raritan_xerus
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # The ignore file is per ansible-core version: tests/sanity/ignore-2.20.txt.
+      - name: ansible-test sanity
+        working-directory: ansible_collections/taklabo/raritan_xerus
+        run: |
+          uv python install 3.13
+          PYBIN="$(dirname "$(uv python find 3.13)")"
+          PATH="$PYBIN:$PATH" uvx --from 'ansible-core~=2.20.0' \
+            ansible-test sanity --venv --python 3.13 --requirements
+
+  ansible-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # The SDK is installed so that argument validation can import the modules.
+      - run: >-
+          uv run --no-project --python 3.13
+          --with ansible-lint --with "$RARITAN_SDK"
+          ansible-lint playbooks examples
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Build the collection (no upload)
+        run: |
+          uvx --from ansible-core ansible-galaxy collection build --output-path "$RUNNER_TEMP/dist"
+          ls -l "$RUNNER_TEMP/dist"
+      - name: Check the artifact installs and has the expected content
+        run: |
+          uvx --from ansible-core ansible-galaxy collection install "$RUNNER_TEMP"/dist/taklabo-raritan_xerus-*.tar.gz \
+            -p "$RUNNER_TEMP/collections"
+          cd "$RUNNER_TEMP/collections/ansible_collections/taklabo/raritan_xerus"
+          test -f MANIFEST.json
+          test -f plugins/module_utils/raritan_client.py
+          test "$(ls plugins/modules/*.py | grep -vc __init__)" -ge 13
+          # build_ignore must keep tests, docs and local files out of the artifact
+          ! test -e tests
+          ! test -e CLAUDE.md

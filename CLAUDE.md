@@ -36,6 +36,9 @@ uv run pytest
 # Lint (ruff config is in pyproject.toml); `ruff check --fix` for safe autofixes
 uv run ruff check .
 
+# Lint playbooks (CI also runs ansible-test sanity with ansible-core 2.20, see .github/workflows/test.yml)
+uv run --with ansible-lint ansible-lint playbooks examples
+
 # Run a single test file
 uv run pytest tests/unit/test_dns_config.py -v
 
