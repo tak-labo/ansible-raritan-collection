@@ -100,7 +100,7 @@ ansible_facts:
               description: Apparent power in volt-amperes. Null if unavailable.
               type: float
             power_factor:
-              description: Power factor (0.0–1.0). Null if unavailable.
+              description: Power factor (0.0-1.0). Null if unavailable.
               type: float
             line_frequency_hz:
               description: Line frequency in hertz. Null if unavailable.
@@ -133,15 +133,15 @@ ansible_facts:
               type: float
 """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import pdumodel
 
@@ -249,7 +249,7 @@ def run_module(module):
         meta = pdu.getMetaData()
         settings = pdu.getSettings()
     except Exception as e:
-        module.fail_json(msg='Failed to get PDU info: {}'.format(e))
+        module.fail_json(msg=f'Failed to get PDU info: {e}')
         return
 
     np = meta.nameplate

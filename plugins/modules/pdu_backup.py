@@ -96,25 +96,25 @@ size:
   type: int
 """
 
-import sys
+import datetime
 import os
 import re
-import datetime
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
-from raritan.rpc import rawcfg, bulkcfg
+from raritan.rpc import bulkcfg, rawcfg
 
 
 def _default_filename(host):
     safe_host = re.sub(r'[^\w.-]', '_', host)
     timestamp = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
-    return '{}_{}.cfg'.format(safe_host, timestamp)
+    return f'{safe_host}_{timestamp}.cfg'
 
 
 def _content_matches(dest_path, data):
@@ -149,7 +149,7 @@ def run_module(module):
         else:
             data = rawcfg.download(agent)
     except Exception as e:
-        module.fail_json(msg='Failed to download config: {}'.format(e))
+        module.fail_json(msg=f'Failed to download config: {e}')
         return
 
     if isinstance(data, str):
@@ -159,10 +159,7 @@ def run_module(module):
     filename = fixed_filename or _default_filename(p['host'])
     dest_path = os.path.join(p['backup_path'], filename)
 
-    if fixed_filename and _content_matches(dest_path, data):
-        changed = False
-    else:
-        changed = True
+    changed = not (fixed_filename and _content_matches(dest_path, data))
 
     if changed and not module.check_mode:
         if not os.path.isdir(p['backup_path']):
@@ -172,14 +169,14 @@ def run_module(module):
             try:
                 os.makedirs(p['backup_path'])
             except OSError as e:
-                module.fail_json(msg='Failed to create backup_path: {}'.format(e))
+                module.fail_json(msg=f'Failed to create backup_path: {e}')
                 return
 
         try:
             with open(dest_path, 'wb') as f:
                 f.write(data)
         except OSError as e:
-            module.fail_json(msg='Failed to write backup file: {}'.format(e))
+            module.fail_json(msg=f'Failed to write backup file: {e}')
             return
 
     module.exit_json(changed=changed, backup_file=dest_path, size=len(data))

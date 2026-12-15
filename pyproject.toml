@@ -6,4 +6,24 @@ dev = [
     "ansible>=14.0.0",
     "pytest>=8.0.0",
     "raritan==4.3.13.52458",
+    "ruff>=0.8.0",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RUF"]
+ignore = [
+    # Ansible modules and argument specs conventionally use dict(key=value).
+    "C408",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Ansible module files put DOCUMENTATION/EXAMPLES/RETURN before the imports,
+# and the tests extend sys.path before importing the modules under test.
+"plugins/**/*.py" = ["E402"]
+# The Japanese docstrings in tests use full-width punctuation on purpose.
+"tests/**/*.py" = ["E402", "RUF001", "RUF002", "RUF003"]

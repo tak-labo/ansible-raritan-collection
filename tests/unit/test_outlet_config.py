@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -73,7 +73,7 @@ class TestOutletConfig:
 
         sensor_mocks = []
         outlets = [MagicMock() for _ in range(n_outlets)]
-        for i, o in enumerate(outlets):
+        for _i, o in enumerate(outlets):
             o.getSettings.return_value = outlet_settings or make_outlet_settings()
             o.getState.return_value = outlet_state or make_outlet_state(power_on=False)
             sensor_obj = MagicMock()
@@ -91,7 +91,7 @@ class TestOutletConfig:
         module = make_module(base_params(name='Outlet 2'))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm,
                 outlet_settings=make_outlet_settings(name='Outlet 2'))
             outlet_config.run_module(module)
 
@@ -102,7 +102,7 @@ class TestOutletConfig:
         module = make_module(base_params(name='New Name'))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm,
                 outlet_settings=make_outlet_settings(name='Old Name'))
             outlet_config.run_module(module)
 
@@ -113,7 +113,7 @@ class TestOutletConfig:
         module = make_module(base_params(state='on'))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm,
                 outlet_state=make_outlet_state(power_on=False))
             mpm.Outlet.PowerState.PS_ON = 1
             mpm.Outlet.PowerState.PS_OFF = 0
@@ -126,7 +126,7 @@ class TestOutletConfig:
         module = make_module(base_params(state='on'))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm,
                 outlet_state=make_outlet_state(power_on=True))
             mpm.Outlet.PowerState.PS_ON = 1
             mpm.Outlet.PowerState.PS_OFF = 0
@@ -139,7 +139,7 @@ class TestOutletConfig:
         module = make_module(base_params(state='cycle'))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm)
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm)
             mpm.Outlet.PowerState.PS_ON = 1
             mpm.Outlet.PowerState.PS_OFF = 0
             outlet_config.run_module(module)
@@ -161,7 +161,7 @@ class TestOutletConfig:
         module = make_module(base_params(name='New Name'), check_mode=True)
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, outlets, _ = self._setup_mocks(mga, mpm,
                 outlet_settings=make_outlet_settings(name='Old Name'))
             outlet_config.run_module(module)
 
@@ -172,7 +172,7 @@ class TestOutletConfig:
         module = make_module(base_params(sensor='current', upper_critical=15.0))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=15.0),
                 sensor_name='current')
             outlet_config.run_module(module)
@@ -184,7 +184,7 @@ class TestOutletConfig:
         module = make_module(base_params(sensor='current', upper_critical=16.0))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=15.0),
                 sensor_name='current')
             outlet_config.run_module(module)
@@ -208,7 +208,7 @@ class TestOutletConfig:
         module = make_module(base_params(sensor='active_power', lower_warning=1.0))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, _sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(),
                 sensor_name='active_power', setthresholds_rc=1)
             outlet_config.run_module(module)
@@ -221,7 +221,7 @@ class TestOutletConfig:
                               check_mode=True)
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=15.0),
                 sensor_name='current')
             outlet_config.run_module(module)
@@ -233,7 +233,7 @@ class TestOutletConfig:
         module = make_module(base_params(sensor='current', unset_thresholds=['upper_warning']))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_warning=12.0),
                 sensor_name='current')
             outlet_config.run_module(module)
@@ -246,7 +246,7 @@ class TestOutletConfig:
         module = make_module(base_params(sensor='current', unset_thresholds=['upper_warning']))
         with patch('outlet_config.get_agent') as mga, \
              patch('outlet_config.pdumodel') as mpm:
-            pdu, outlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _outlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(),
                 sensor_name='current')
             outlet_config.run_module(module)

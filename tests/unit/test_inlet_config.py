@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -59,7 +59,7 @@ class TestInletConfig:
 
         sensor_mocks = []
         inlets = [MagicMock() for _ in range(n_inlets)]
-        for i, inlet in enumerate(inlets):
+        for _i, inlet in enumerate(inlets):
             inlet.getSettings.return_value = inlet_settings or make_inlet_settings()
             sensor_obj = MagicMock()
             sensor = MagicMock()
@@ -76,7 +76,7 @@ class TestInletConfig:
         module = make_module(base_params(name='Inlet 2'))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, inlets, _ = self._setup_mocks(mga, mpm,
                 inlet_settings=make_inlet_settings(name='Inlet 2'))
             inlet_config.run_module(module)
 
@@ -87,7 +87,7 @@ class TestInletConfig:
         module = make_module(base_params(name='New Name'))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, inlets, _ = self._setup_mocks(mga, mpm,
                 inlet_settings=make_inlet_settings(name='Old Name'))
             inlet_config.run_module(module)
 
@@ -108,7 +108,7 @@ class TestInletConfig:
         module = make_module(base_params(name='New Name'), check_mode=True)
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, _ = self._setup_mocks(mga, mpm,
+            _pdu, inlets, _ = self._setup_mocks(mga, mpm,
                 inlet_settings=make_inlet_settings(name='Old Name'))
             inlet_config.run_module(module)
 
@@ -119,7 +119,7 @@ class TestInletConfig:
         module = make_module(base_params(sensor='voltage', upper_critical=250.0))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=250.0),
                 sensor_name='voltage')
             inlet_config.run_module(module)
@@ -131,7 +131,7 @@ class TestInletConfig:
         module = make_module(base_params(sensor='voltage', upper_critical=260.0))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=250.0),
                 sensor_name='voltage')
             inlet_config.run_module(module)
@@ -155,7 +155,7 @@ class TestInletConfig:
         module = make_module(base_params(sensor='current', lower_warning=1.0))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, _sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(),
                 sensor_name='current', setthresholds_rc=1)
             inlet_config.run_module(module)
@@ -168,7 +168,7 @@ class TestInletConfig:
                               check_mode=True)
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_critical=250.0),
                 sensor_name='voltage')
             inlet_config.run_module(module)
@@ -180,7 +180,7 @@ class TestInletConfig:
         module = make_module(base_params(sensor='voltage', unset_thresholds=['upper_warning']))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(upper_warning=240.0),
                 sensor_name='voltage')
             inlet_config.run_module(module)
@@ -193,7 +193,7 @@ class TestInletConfig:
         module = make_module(base_params(sensor='voltage', unset_thresholds=['upper_warning']))
         with patch('inlet_config.get_agent') as mga, \
              patch('inlet_config.pdumodel') as mpm:
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=make_thresholds(),
                 sensor_name='voltage')
             inlet_config.run_module(module)
@@ -221,7 +221,7 @@ class TestInletConfig:
             thresholds = make_thresholds()
             thresholds.upperWarning = 240.0
             thresholds.upperWarningActive = False
-            pdu, inlets, sensors = self._setup_mocks(mga, mpm,
+            _pdu, _inlets, sensors = self._setup_mocks(mga, mpm,
                 sensor_thresholds=thresholds, sensor_name='voltage')
             inlet_config.run_module(module)
 

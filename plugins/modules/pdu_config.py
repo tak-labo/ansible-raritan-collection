@@ -51,15 +51,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import pdumodel
 
@@ -90,7 +90,7 @@ def run_module(module):
     try:
         settings = pdu.getSettings()
     except Exception as e:
-        module.fail_json(msg='Failed to get PDU settings: {}'.format(e))
+        module.fail_json(msg=f'Failed to get PDU settings: {e}')
         return
 
     changed = False
@@ -113,7 +113,7 @@ def run_module(module):
         try:
             pdu.setSettings(settings)
         except Exception as e:
-            module.fail_json(msg='Failed to set PDU settings: {}'.format(e))
+            module.fail_json(msg=f'Failed to set PDU settings: {e}')
             return
 
     module.exit_json(changed=changed)

@@ -65,15 +65,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import devsettings
 
@@ -108,7 +108,7 @@ def run_module(module):
     try:
         cfg = snmp.getConfiguration()
     except Exception as e:
-        module.fail_json(msg='Failed to get SNMP configuration: {}'.format(e))
+        module.fail_json(msg=f'Failed to get SNMP configuration: {e}')
         return
 
     changed = False
@@ -123,7 +123,7 @@ def run_module(module):
         try:
             snmp.setConfiguration(cfg)
         except Exception as e:
-            module.fail_json(msg='Failed to set SNMP configuration: {}'.format(e))
+            module.fail_json(msg=f'Failed to set SNMP configuration: {e}')
             return
 
     module.exit_json(changed=changed)

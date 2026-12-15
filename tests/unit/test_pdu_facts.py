@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -102,7 +102,8 @@ class TestPduFacts:
         mock_pm.Pdu.return_value = mock_pdu
         mock_pdu.getMetaData.return_value = meta or make_meta()
         mock_pdu.getSettings.return_value = settings or make_settings()
-        mock_pdu.getInlets.return_value = inlets if inlets is not None else [MagicMock(getSensors=lambda: make_inlet_sensors())]
+        default_inlets = [MagicMock(getSensors=lambda: make_inlet_sensors())]
+        mock_pdu.getInlets.return_value = inlets if inlets is not None else default_inlets
         mock_pdu.getOutlets.return_value = outlets if outlets is not None else []
         return mock_pdu
 

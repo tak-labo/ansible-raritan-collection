@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -110,7 +110,7 @@ class TestSnmpTrapAction:
         ]))
         with patch('snmp_trap_action.get_agent') as mga, \
              patch('snmp_trap_action.event') as mev:
-            engine = self._setup(mga, mev, existing_actions=[])
+            self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         # Action() is mocked — inspect the keyword args passed to its constructor
         kwargs = mev.Engine.Action.call_args[1]
@@ -123,7 +123,7 @@ class TestSnmpTrapAction:
         module = make_module(base_params(destinations=[]))
         with patch('snmp_trap_action.get_agent') as mga, \
              patch('snmp_trap_action.event') as mev:
-            engine = self._setup(mga, mev, existing_actions=[])
+            self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         kwargs = mev.Engine.Action.call_args[1]
         args = {kv.key: kv.value for kv in kwargs['arguments']}

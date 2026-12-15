@@ -70,15 +70,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import event
 
@@ -137,7 +137,7 @@ def run_module(module):
     try:
         actions = engine.listActions()
     except Exception as e:
-        module.fail_json(msg='Failed to list actions: {}'.format(e))
+        module.fail_json(msg=f'Failed to list actions: {e}')
         return
 
     existing = next((a for a in actions if a.name == p['name']), None)
@@ -151,7 +151,7 @@ def run_module(module):
             try:
                 engine.deleteAction(existing.id)
             except Exception as e:
-                module.fail_json(msg='Failed to delete action: {}'.format(e))
+                module.fail_json(msg=f'Failed to delete action: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -171,7 +171,7 @@ def run_module(module):
             try:
                 engine.addAction(new_action)
             except Exception as e:
-                module.fail_json(msg='Failed to add action: {}'.format(e))
+                module.fail_json(msg=f'Failed to add action: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -191,7 +191,7 @@ def run_module(module):
         try:
             engine.modifyAction(updated)
         except Exception as e:
-            module.fail_json(msg='Failed to modify action: {}'.format(e))
+            module.fail_json(msg=f'Failed to modify action: {e}')
             return
     module.exit_json(changed=True)
 

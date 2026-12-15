@@ -88,15 +88,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import event
 
@@ -147,7 +147,7 @@ def run_module(module):
         all_actions = engine.listActions()
         rules = engine.listRules()
     except Exception as e:
-        module.fail_json(msg='Failed to list engine objects: {}'.format(e))
+        module.fail_json(msg=f'Failed to list engine objects: {e}')
         return
 
     existing = next((r for r in rules if r.name == p['name']), None)
@@ -161,7 +161,7 @@ def run_module(module):
             try:
                 engine.deleteRule(existing.id)
             except Exception as e:
-                module.fail_json(msg='Failed to delete rule: {}'.format(e))
+                module.fail_json(msg=f'Failed to delete rule: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -206,7 +206,7 @@ def run_module(module):
             try:
                 engine.addRule(new_rule)
             except Exception as e:
-                module.fail_json(msg='Failed to add rule: {}'.format(e))
+                module.fail_json(msg=f'Failed to add rule: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -237,7 +237,7 @@ def run_module(module):
         try:
             engine.modifyRule(updated)
         except Exception as e:
-            module.fail_json(msg='Failed to modify rule: {}'.format(e))
+            module.fail_json(msg=f'Failed to modify rule: {e}')
             return
     module.exit_json(changed=True)
 

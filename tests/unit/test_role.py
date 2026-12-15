@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -87,7 +87,7 @@ class TestRole:
     # --- present, role missing (create) ---------------------------------
 
     def test_create_role(self):
-        module, mgr, mum = self._run(base_params(description='read only'), [ADMIN, OPERATOR])
+        module, mgr, _mum = self._run(base_params(description='read only'), [ADMIN, OPERATOR])
         mgr.createRoleFull.assert_called_once()
         name, info = mgr.createRoleFull.call_args[0]
         assert name == 'monitor'
@@ -120,7 +120,7 @@ class TestRole:
     # --- privilege syntax --------------------------------------------------
 
     def test_privilege_args_are_grouped_by_name(self):
-        module, mgr, _ = self._run(
+        _module, mgr, _ = self._run(
             base_params(privileges=['viewLog', 'switchOutlet:1', 'switchOutlet:2']), [ADMIN])
         _, info = mgr.createRoleFull.call_args[0]
         assert self._privs(info.privileges) == [('switchOutlet', ('1', '2')), ('viewLog', ())]
@@ -136,14 +136,14 @@ class TestRole:
 
     def test_no_change_when_privileges_match_in_any_order(self):
         existing = make_role(2, 'monitor', [make_priv('viewLog'), make_priv('switchOutlet', ['2', '1'])])
-        module, mgr, mum = self._run(
+        module, _mgr, mum = self._run(
             base_params(privileges=['switchOutlet:1', 'switchOutlet:2', 'viewLog']), [ADMIN, existing])
         mum.Role.return_value.updateFull.assert_not_called()
         assert_exit(module, False)
 
     def test_update_privileges(self):
         existing = make_role(2, 'monitor', [make_priv('viewLog')])
-        module, mgr, mum = self._run(base_params(privileges=['viewEverything']), [ADMIN, existing])
+        module, _mgr, mum = self._run(base_params(privileges=['viewEverything']), [ADMIN, existing])
         assert mum.Role.call_args[0][0] == '/auth/role/monitor'
         mum.Role.return_value.updateFull.assert_called_once_with(existing.info)
         assert self._privs(existing.info.privileges) == [('viewEverything', ())]

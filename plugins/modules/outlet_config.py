@@ -143,15 +143,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import pdumodel
 
@@ -224,13 +224,12 @@ def run_module(module):
     try:
         outlets = pdu.getOutlets()
     except Exception as e:
-        module.fail_json(msg='Failed to get outlets: {}'.format(e))
+        module.fail_json(msg=f'Failed to get outlets: {e}')
         return
 
     idx = outlet_num - 1
     if idx < 0 or idx >= len(outlets):
-        module.fail_json(msg='Outlet {} not found (PDU has {} outlets)'.format(
-            outlet_num, len(outlets)))
+        module.fail_json(msg=f'Outlet {outlet_num} not found (PDU has {len(outlets)} outlets)')
         return
 
     outlet = outlets[idx]
@@ -238,7 +237,7 @@ def run_module(module):
     try:
         settings = outlet.getSettings()
     except Exception as e:
-        module.fail_json(msg='Failed to get outlet settings: {}'.format(e))
+        module.fail_json(msg=f'Failed to get outlet settings: {e}')
         return
 
     settings_changed = False
@@ -265,7 +264,7 @@ def run_module(module):
         try:
             outlet.setSettings(settings)
         except Exception as e:
-            module.fail_json(msg='Failed to set outlet settings: {}'.format(e))
+            module.fail_json(msg=f'Failed to set outlet settings: {e}')
             return
 
     power_changed = False
@@ -276,7 +275,7 @@ def run_module(module):
             try:
                 outlet.cyclePowerState()
             except Exception as e:
-                module.fail_json(msg='Failed to cycle outlet: {}'.format(e))
+                module.fail_json(msg=f'Failed to cycle outlet: {e}')
                 return
         power_changed = True
 
@@ -284,7 +283,7 @@ def run_module(module):
         try:
             current_state = outlet.getState()
         except Exception as e:
-            module.fail_json(msg='Failed to get outlet state: {}'.format(e))
+            module.fail_json(msg=f'Failed to get outlet state: {e}')
             return
 
         desired_ps = pdumodel.Outlet.PowerState.PS_ON if state == 'on' \
@@ -295,7 +294,7 @@ def run_module(module):
                 try:
                     outlet.setPowerState(desired_ps)
                 except Exception as e:
-                    module.fail_json(msg='Failed to set power state: {}'.format(e))
+                    module.fail_json(msg=f'Failed to set power state: {e}')
                     return
             power_changed = True
 
@@ -312,7 +311,7 @@ def run_module(module):
         try:
             thresholds = sensor.getThresholds()
         except Exception as e:
-            module.fail_json(msg='Failed to get thresholds: {}'.format(e))
+            module.fail_json(msg=f'Failed to get thresholds: {e}')
             return
 
         for param_name, (value_attr, active_attr) in THRESHOLD_FIELDS.items():
@@ -330,10 +329,10 @@ def run_module(module):
             try:
                 rc = sensor.setThresholds(thresholds)
             except Exception as e:
-                module.fail_json(msg='Failed to set thresholds: {}'.format(e))
+                module.fail_json(msg=f'Failed to set thresholds: {e}')
                 return
             if rc != 0:
-                module.fail_json(msg='Failed to set thresholds: rc={}'.format(rc))
+                module.fail_json(msg=f'Failed to set thresholds: rc={rc}')
                 return
 
     module.exit_json(changed=settings_changed or power_changed or thresholds_changed)
