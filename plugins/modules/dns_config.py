@@ -57,15 +57,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import net
 
@@ -98,7 +98,7 @@ def run_module(module):
     try:
         settings = net_mgr.getSettings()
     except Exception as e:
-        module.fail_json(msg='Failed to get network settings: {}'.format(e))
+        module.fail_json(msg=f'Failed to get network settings: {e}')
         return
 
     dns = settings.common.dns
@@ -123,11 +123,11 @@ def run_module(module):
         try:
             rc = net_mgr.setSettings(settings)
             if rc != 0:
-                msg = _DNS_ERROR_MSGS.get(rc, 'error code {}'.format(rc))
-                module.fail_json(msg='Failed to set DNS settings: {}'.format(msg))
+                msg = _DNS_ERROR_MSGS.get(rc, f'error code {rc}')
+                module.fail_json(msg=f'Failed to set DNS settings: {msg}')
                 return
         except Exception as e:
-            module.fail_json(msg='Failed to set DNS settings: {}'.format(e))
+            module.fail_json(msg=f'Failed to set DNS settings: {e}')
             return
 
     module.exit_json(changed=changed)

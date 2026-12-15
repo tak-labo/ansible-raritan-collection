@@ -83,20 +83,22 @@ EXAMPLES = r"""
 
 RETURN = r"""
 diff:
-  description: Role before and after the change, shown with C(--diff). Privileges are sorted; arguments are written as C(name:arg).
+  description:
+    - Role before and after the change, shown with C(--diff).
+    - Privileges are sorted; arguments are written as C(name:arg).
   returned: always
   type: dict
 """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import usermgmt
 
@@ -123,7 +125,7 @@ def _snapshot(description, privileges):
     """Diff representation: role details with sorted privileges ('name' or 'name:arg')."""
     items = []
     for priv, args in sorted(privileges.items()):
-        items.extend(['{}:{}'.format(priv, a) for a in args] if args else [priv])
+        items.extend([f'{priv}:{a}' for a in args] if args else [priv])
     return {'description': description, 'privileges': sorted(items)}
 
 
@@ -151,7 +153,7 @@ def run_module(module):
         mgr = usermgmt.RoleManager(ROLE_MANAGER_TARGET, agent)
         existing = next((r for r in mgr.getAllRoles() if r.name == name), None)
     except Exception as e:
-        module.fail_json(msg='Failed to read roles: {}'.format(e))
+        module.fail_json(msg=f'Failed to read roles: {e}')
         return
 
     if state == 'absent':
@@ -159,12 +161,12 @@ def run_module(module):
             module.exit_json(changed=False)
             return
         if existing.info.locked:
-            module.fail_json(msg='Role {!r} is locked by the PDU and cannot be deleted.'.format(name))
+            module.fail_json(msg=f'Role {name!r} is locked by the PDU and cannot be deleted.')
             return
         if not module.check_mode:
             rc = mgr.deleteRole(name)
             if rc != 0:
-                module.fail_json(msg='Failed to delete role {!r}: error code {}'.format(name, rc))
+                module.fail_json(msg=f'Failed to delete role {name!r}: error code {rc}')
                 return
         module.exit_json(changed=True, diff=_diff(
             name, _snapshot(existing.info.description, _current_privileges(existing.info)), None))
@@ -176,7 +178,7 @@ def run_module(module):
         try:
             known = {d.name for d in mgr.getAllPrivileges()}
         except Exception as e:
-            module.fail_json(msg='Failed to read privileges: {}'.format(e))
+            module.fail_json(msg=f'Failed to read privileges: {e}')
             return
         unknown = sorted(n for n in desired if n not in known)
         if unknown:
@@ -186,14 +188,14 @@ def run_module(module):
 
     if existing is None:
         if desired is None:
-            module.fail_json(msg='privileges is required when creating role {!r}.'.format(name))
+            module.fail_json(msg=f'privileges is required when creating role {name!r}.')
             return
         if not module.check_mode:
             info = usermgmt.Role.Info(description=p.get('description') or '', locked=False,
                                       privileges=_build_privileges(desired))
             rc = mgr.createRoleFull(name, info)
             if rc != 0:
-                module.fail_json(msg='Failed to create role {!r}: error code {}'.format(name, rc))
+                module.fail_json(msg=f'Failed to create role {name!r}: error code {rc}')
                 return
         module.exit_json(changed=True, diff=_diff(
             name, None, _snapshot(p.get('description') or '', desired)))
@@ -207,7 +209,7 @@ def run_module(module):
     changed = description_changed or privileges_changed
 
     if changed and info.locked:
-        module.fail_json(msg='Role {!r} is locked by the PDU and cannot be changed.'.format(name))
+        module.fail_json(msg=f'Role {name!r} is locked by the PDU and cannot be changed.')
         return
     if description_changed:
         info.description = new_description
@@ -218,10 +220,10 @@ def run_module(module):
         try:
             rc = usermgmt.Role(ROLE_TARGET_TEMPLATE.format(name), agent).updateFull(info)
         except Exception as e:
-            module.fail_json(msg='Failed to update role {!r}: {}'.format(name, e))
+            module.fail_json(msg=f'Failed to update role {name!r}: {e}')
             return
         if rc != 0:
-            module.fail_json(msg='Failed to update role {!r}: error code {}'.format(name, rc))
+            module.fail_json(msg=f'Failed to update role {name!r}: error code {rc}')
             return
 
     after = _snapshot(info.description, desired if privileges_changed else _current_privileges(info))

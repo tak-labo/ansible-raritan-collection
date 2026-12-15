@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))

@@ -1,6 +1,7 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from typing import ClassVar
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -107,7 +108,7 @@ class TestUserAccount:
         module = make_module(base_params(snmp_v3_enabled=True))
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, info)
+            _mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
         assert_exit(module, True)
@@ -125,7 +126,7 @@ class TestUserAccount:
              patch.dict(user_account.SEC_LEVEL_MAP, {'auth_priv': 'AUTH_PRIV'}), \
              patch.dict(user_account.AUTH_PROTO_MAP, {'sha256': 'SHA256'}), \
              patch.dict(user_account.PRIV_PROTO_MAP, {'aes128': 'AES128'}):
-            mgr, user = self._setup(mga, mum, info)
+            _mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_not_called()
         assert_exit(module, False)
@@ -140,7 +141,7 @@ class TestUserAccount:
              patch.dict(user_account.SEC_LEVEL_MAP, {'auth_priv': 'AUTH_PRIV'}), \
              patch.dict(user_account.AUTH_PROTO_MAP, {'sha512': 'SHA512'}), \
              patch.dict(user_account.PRIV_PROTO_MAP, {'aes128': 'AES128'}):
-            mgr, user = self._setup(mga, mum, info)
+            _mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once()
         assert_exit(module, True)
@@ -157,7 +158,7 @@ class TestUserAccount:
              patch.dict(user_account.SEC_LEVEL_MAP, {'auth_priv': 'AUTH_PRIV'}), \
              patch.dict(user_account.AUTH_PROTO_MAP, {'sha256': 'SHA256'}), \
              patch.dict(user_account.PRIV_PROTO_MAP, {'aes128': 'AES128'}):
-            mgr, user = self._setup(mga, mum, info)
+            _mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once()
         assert_exit(module, True)
@@ -167,7 +168,7 @@ class TestUserAccount:
         module = make_module(base_params(), check_mode=True)
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, info)
+            _mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_not_called()
         assert_exit(module, True)
@@ -177,7 +178,7 @@ class TestUserAccount:
         module = make_module(base_params(target_user='testuser'))
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, info, existing_users=['testuser'])
+            _mgr, _user = self._setup(mga, mum, info, existing_users=['testuser'])
             user_account.run_module(module)
         mum.User.assert_called_once_with('/auth/user/testuser', mga.return_value)
 
@@ -185,7 +186,7 @@ class TestUserAccount:
         module = make_module(base_params())
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum)
+            _mgr, user = self._setup(mga, mum)
             user.getInfo.side_effect = Exception('not found')
             user_account.run_module(module)
         module.fail_json.assert_called_once()
@@ -226,7 +227,7 @@ class TestUserAccount:
         module = make_module(base_params(target_user='newuser'), check_mode=True)
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, existing_users=[])
+            mgr, _user = self._setup(mga, mum, existing_users=[])
             user_account.run_module(module)
         mgr.createAccountFull.assert_not_called()
         assert_exit(module, True)
@@ -239,7 +240,7 @@ class TestUserAccount:
         module = make_module(base_params(state='absent', target_user='admin'))
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, existing_users=['admin'])
+            mgr, _user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_called_once_with('admin')
         assert_exit(module, True)
@@ -248,7 +249,7 @@ class TestUserAccount:
         module = make_module(base_params(state='absent', target_user='ghost'))
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, existing_users=['admin'])
+            mgr, _user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_not_called()
         assert_exit(module, False)
@@ -257,7 +258,7 @@ class TestUserAccount:
         module = make_module(base_params(state='absent', target_user='admin'), check_mode=True)
         with patch('user_account.get_agent') as mga, \
              patch('user_account.usermgmt') as mum:
-            mgr, user = self._setup(mga, mum, existing_users=['admin'])
+            mgr, _user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_not_called()
         assert_exit(module, True)
@@ -276,7 +277,7 @@ def make_role(role_id, name):
 
 class TestUserAccountRoles:
     _setup = TestUserAccount._setup
-    ROLES = [make_role(0, 'Admin'), make_role(1, 'Operator'), make_role(2, 'monitor')]
+    ROLES: ClassVar[list] = [make_role(0, 'Admin'), make_role(1, 'Operator'), make_role(2, 'monitor')]
 
     def _setup_roles(self, mock_get_agent, mock_usermgmt, info, existing_users=None):
         mgr, user = self._setup(mock_get_agent, mock_usermgmt, info, existing_users)
@@ -318,7 +319,7 @@ class TestUserAccountRoles:
 
     def test_roles_omitted_leaves_role_ids_alone(self):
         info = self._info_matching_snmp([1])
-        module, _, user, mum = self._run(base_params(), info)
+        module, _, _user, mum = self._run(base_params(), info)
         assert info.roleIds == [1]
         mum.RoleManager.assert_not_called()
         assert_exit(module, False)
@@ -454,7 +455,7 @@ class TestUserAccountEnabled(TestUserAccountRoles):
 
     def test_create_check_mode_diff_shows_enabled(self):
         info = self._info_matching_snmp([])
-        module, mgr, _, mum = self._run(base_params(target_user='newuser'), info,
+        module, mgr, _, _mum = self._run(base_params(target_user='newuser'), info,
                                         check_mode=True, existing_users=[])
         mgr.createAccountFull.assert_not_called()
         assert module.exit_json.call_args[1]['diff']['after']['enabled'] is True
@@ -484,6 +485,6 @@ class TestUserAccountEnabled(TestUserAccountRoles):
 
     def test_existing_user_disable(self):
         info = self._info_matching_snmp([1])
-        module, _, user, _ = self._run(base_params(enabled=False), info)
+        module, _, _user, _ = self._run(base_params(enabled=False), info)
         assert info.enabled is False
         assert_exit(module, True)

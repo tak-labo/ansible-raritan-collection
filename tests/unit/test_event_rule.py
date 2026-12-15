@@ -1,6 +1,6 @@
-import pytest
-from unittest.mock import patch, MagicMock
-import sys, os
+import os
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/modules'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module_utils'))
@@ -165,7 +165,7 @@ class TestEventRule:
         module = make_module(base_params(action_names=['Nonexistent Action']))
         with patch('event_rule.get_agent') as mga, \
              patch('event_rule.event') as mev:
-            engine = self._setup(mga, mev)
+            self._setup(mga, mev)
             event_rule.run_module(module)
         module.fail_json.assert_called_once()
         assert 'Nonexistent Action' in module.fail_json.call_args[1]['msg']

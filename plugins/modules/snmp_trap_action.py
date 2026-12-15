@@ -91,15 +91,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import event
 
@@ -112,18 +112,15 @@ def _dest_to_str(dest):
     host = dest.get('host', '')
     port = dest.get('port', 162)
     community = dest.get('community', '')
-    return '{}:{}:{}'.format(host, port, community)
+    return f'{host}:{port}:{community}'
 
 
 def _build_arguments(p, kv_class):
     args = [kv_class(key='SnmpNotfType', value=p.get('notification_type', 'v2Trap'))]
     destinations = p.get('destinations') or []
     for i in range(MAX_DESTINATIONS):
-        key = 'SnmpTrapDest{}'.format(i + 1)
-        if i < len(destinations):
-            value = _dest_to_str(destinations[i])
-        else:
-            value = ':162:'
+        key = f'SnmpTrapDest{i + 1}'
+        value = _dest_to_str(destinations[i]) if i < len(destinations) else ':162:'
         args.append(kv_class(key=key, value=value))
     return args
 
@@ -153,7 +150,7 @@ def run_module(module):
     try:
         actions = engine.listActions()
     except Exception as e:
-        module.fail_json(msg='Failed to list actions: {}'.format(e))
+        module.fail_json(msg=f'Failed to list actions: {e}')
         return
 
     existing = next((a for a in actions if a.name == p['name']), None)
@@ -167,7 +164,7 @@ def run_module(module):
             try:
                 engine.deleteAction(existing.id)
             except Exception as e:
-                module.fail_json(msg='Failed to delete action: {}'.format(e))
+                module.fail_json(msg=f'Failed to delete action: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -187,7 +184,7 @@ def run_module(module):
             try:
                 engine.addAction(new_action)
             except Exception as e:
-                module.fail_json(msg='Failed to add action: {}'.format(e))
+                module.fail_json(msg=f'Failed to add action: {e}')
                 return
         module.exit_json(changed=True)
         return
@@ -207,7 +204,7 @@ def run_module(module):
         try:
             engine.modifyAction(updated)
         except Exception as e:
-            module.fail_json(msg='Failed to modify action: {}'.format(e))
+            module.fail_json(msg=f'Failed to modify action: {e}')
             return
     module.exit_json(changed=True)
 

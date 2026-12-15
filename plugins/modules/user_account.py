@@ -40,7 +40,8 @@ options:
   enabled:
     description:
       - Whether the account is enabled. A disabled account cannot log in to HTTP endpoints.
-      - Defaults to C(true) when the user is created. When omitted for an existing user, its enabled state is left unchanged.
+      - Defaults to C(true) when the user is created.
+      - When omitted for an existing user, its enabled state is left unchanged.
     type: bool
   state:
     description: Desired state of the user account.
@@ -134,16 +135,16 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 import uuid
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import usermgmt
 
@@ -226,7 +227,7 @@ class UnknownRoleError(ValueError):
     """Raised when role names are not present on the PDU."""
 
     def __init__(self, unknown, available):
-        super(UnknownRoleError, self).__init__('Unknown role(s) {}; available: {}'.format(
+        super().__init__('Unknown role(s) {}; available: {}'.format(
             ', '.join(unknown), ', '.join(sorted(available))))
         self.unknown = list(unknown)
 
@@ -310,7 +311,7 @@ def run_module(module):
             role_ids = _resolve_role_ids(agent, p['roles'])
         except UnknownRoleError as e:
             if not module.check_mode:
-                module.fail_json(msg='Failed to resolve roles: {}'.format(e))
+                module.fail_json(msg=f'Failed to resolve roles: {e}')
                 return
             # In check mode the role may be created by an earlier task of the same run
             # (that task did not really create it), so assume it and report a change.
@@ -318,14 +319,14 @@ def run_module(module):
                         'the role assignment is reported as changed.'.format(', '.join(e.unknown)))
             roles_pending = True
         except Exception as e:
-            module.fail_json(msg='Failed to resolve roles: {}'.format(e))
+            module.fail_json(msg=f'Failed to resolve roles: {e}')
             return
 
     try:
         mgr = usermgmt.UserManager(USER_MANAGER_TARGET, agent)
         account_names = mgr.getAccountNames()
     except Exception as e:
-        module.fail_json(msg='Failed to get account list: {}'.format(e))
+        module.fail_json(msg=f'Failed to get account list: {e}')
         return
 
     wanted_roles = sorted(set(p['roles'])) if (state == 'present' and p.get('roles') is not None) else None
@@ -349,10 +350,10 @@ def run_module(module):
             try:
                 rc = mgr.deleteAccount(target_user)
                 if rc != 0:
-                    module.fail_json(msg='Failed to delete user {!r}: error code {}'.format(target_user, rc))
+                    module.fail_json(msg=f'Failed to delete user {target_user!r}: error code {rc}')
                     return
             except Exception as e:
-                module.fail_json(msg='Failed to delete user {!r}: {}'.format(target_user, e))
+                module.fail_json(msg=f'Failed to delete user {target_user!r}: {e}')
                 return
         module.exit_json(changed=True, diff=absent_diff)
         return
@@ -376,7 +377,7 @@ def run_module(module):
                 temp_pw = 'Tmp' + uuid.uuid4().hex
                 rc = mgr.createAccountFull(target_user, temp_pw, usermgmt.UserInfo())
                 if rc != 0:
-                    module.fail_json(msg='Failed to create user {!r}: error code {}'.format(target_user, rc))
+                    module.fail_json(msg=f'Failed to create user {target_user!r}: error code {rc}')
                     return
                 user = usermgmt.User(USER_TARGET_TEMPLATE.format(target_user), agent)
                 info = user.getInfo()
@@ -385,11 +386,11 @@ def run_module(module):
                 _configure_roles(info, role_ids)
                 rc2 = user.updateAccountFull(new_pw, info)
                 if rc2 != 0:
-                    module.fail_json(msg='Failed to configure user {!r} after creation: error code {}'.format(target_user, rc2))
+                    module.fail_json(msg=f'Failed to configure user {target_user!r} after creation: error code {rc2}')
                     return
                 after = _snapshot(info)
             except Exception as e:
-                module.fail_json(msg='Failed to create user {!r}: {}'.format(target_user, e))
+                module.fail_json(msg=f'Failed to create user {target_user!r}: {e}')
                 return
         module.exit_json(changed=True, diff=_diff(
             target_user, None, after, ([], wanted_roles) if wanted_roles is not None else None))
@@ -402,7 +403,7 @@ def run_module(module):
     try:
         info = user.getInfo()
     except Exception as e:
-        module.fail_json(msg='Failed to get user info for {!r}: {}'.format(target_user, e))
+        module.fail_json(msg=f'Failed to get user info for {target_user!r}: {e}')
         return
 
     before = _snapshot(info)
@@ -426,10 +427,10 @@ def run_module(module):
         try:
             rc = user.updateAccountFull(new_pw, info)
             if rc != 0:
-                module.fail_json(msg='Failed to update user {!r}: error code {}'.format(target_user, rc))
+                module.fail_json(msg=f'Failed to update user {target_user!r}: error code {rc}')
                 return
         except Exception as e:
-            module.fail_json(msg='Failed to update user {!r}: {}'.format(target_user, e))
+            module.fail_json(msg=f'Failed to update user {target_user!r}: {e}')
             return
 
     module.exit_json(changed=changed, diff=_diff(

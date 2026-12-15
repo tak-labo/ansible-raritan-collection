@@ -33,6 +33,9 @@ gh pr create
 # Run all unit tests
 uv run pytest
 
+# Lint (ruff config is in pyproject.toml); `ruff check --fix` for safe autofixes
+uv run ruff check .
+
 # Run a single test file
 uv run pytest tests/unit/test_dns_config.py -v
 

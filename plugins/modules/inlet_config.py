@@ -119,15 +119,15 @@ EXAMPLES = r"""
 
 RETURN = r"""# """
 
-import sys
 import os
+import sys
 
 try:
     from ansible.module_utils.basic import AnsibleModule
-    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent, RaritanClientError
+    from ansible_collections.taklabo.raritan_xerus.plugins.module_utils.raritan_client import get_agent
 except ImportError:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../module_utils'))
-    from raritan_client import get_agent, RaritanClientError
+    from raritan_client import get_agent
 
 from raritan.rpc import pdumodel
 
@@ -198,13 +198,12 @@ def run_module(module):
     try:
         inlets = pdu.getInlets()
     except Exception as e:
-        module.fail_json(msg='Failed to get inlets: {}'.format(e))
+        module.fail_json(msg=f'Failed to get inlets: {e}')
         return
 
     idx = inlet_num - 1
     if idx < 0 or idx >= len(inlets):
-        module.fail_json(msg='Inlet {} not found (PDU has {} inlets)'.format(
-            inlet_num, len(inlets)))
+        module.fail_json(msg=f'Inlet {inlet_num} not found (PDU has {len(inlets)} inlets)')
         return
 
     inlet = inlets[idx]
@@ -212,7 +211,7 @@ def run_module(module):
     try:
         settings = inlet.getSettings()
     except Exception as e:
-        module.fail_json(msg='Failed to get inlet settings: {}'.format(e))
+        module.fail_json(msg=f'Failed to get inlet settings: {e}')
         return
 
     settings_changed = False
@@ -225,7 +224,7 @@ def run_module(module):
         try:
             inlet.setSettings(settings)
         except Exception as e:
-            module.fail_json(msg='Failed to set inlet settings: {}'.format(e))
+            module.fail_json(msg=f'Failed to set inlet settings: {e}')
             return
 
     thresholds_changed = False
@@ -241,7 +240,7 @@ def run_module(module):
         try:
             thresholds = sensor.getThresholds()
         except Exception as e:
-            module.fail_json(msg='Failed to get thresholds: {}'.format(e))
+            module.fail_json(msg=f'Failed to get thresholds: {e}')
             return
 
         for param_name, (value_attr, active_attr) in THRESHOLD_FIELDS.items():
@@ -259,10 +258,10 @@ def run_module(module):
             try:
                 rc = sensor.setThresholds(thresholds)
             except Exception as e:
-                module.fail_json(msg='Failed to set thresholds: {}'.format(e))
+                module.fail_json(msg=f'Failed to set thresholds: {e}')
                 return
             if rc != 0:
-                module.fail_json(msg='Failed to set thresholds: rc={}'.format(rc))
+                module.fail_json(msg=f'Failed to set thresholds: rc={rc}')
                 return
 
     module.exit_json(changed=settings_changed or thresholds_changed)
