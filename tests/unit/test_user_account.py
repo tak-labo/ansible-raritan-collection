@@ -58,6 +58,7 @@ def make_snmp_settings(enabled=False, sec_level=None, auth_proto=None,
 def make_user_info(snmp_settings=None):
     info = MagicMock()
     info.snmpV3Settings = snmp_settings or make_snmp_settings()
+    info.enabled = True
     return info
 
 
@@ -432,3 +433,57 @@ class TestUserAccountDiff(TestUserAccountRoles):
         d = self._diff(base_params(state='absent', roles=None), info)
         assert d['after'] == {}
         assert d['before']['name'] == 'admin'
+
+
+class TestUserAccountEnabled(TestUserAccountRoles):
+    def test_create_defaults_to_enabled(self):
+        info = self._info_matching_snmp([])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(target_user='newuser'), info, existing_users=[])
+        assert info.enabled is True
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is True
+
+    def test_create_enabled_false(self):
+        info = self._info_matching_snmp([])
+        info.enabled = False
+        module, _, _, _ = self._run(base_params(target_user='newuser', enabled=False), info,
+                                    existing_users=[])
+        assert info.enabled is False
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is False
+
+    def test_create_check_mode_diff_shows_enabled(self):
+        info = self._info_matching_snmp([])
+        module, mgr, _, mum = self._run(base_params(target_user='newuser'), info,
+                                        check_mode=True, existing_users=[])
+        mgr.createAccountFull.assert_not_called()
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is True
+
+    def test_existing_user_unchanged_when_omitted(self):
+        info = self._info_matching_snmp([1])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(), info)
+        assert info.enabled is False
+        user.updateAccountFull.assert_not_called()
+        assert_exit(module, False)
+
+    def test_existing_user_enable_is_a_change(self):
+        info = self._info_matching_snmp([1])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(enabled=True), info)
+        assert info.enabled is True
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        d = module.exit_json.call_args[1]['diff']
+        assert d['before']['enabled'] is False and d['after']['enabled'] is True
+
+    def test_existing_user_already_matching_is_idempotent(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(enabled=True), info)
+        user.updateAccountFull.assert_not_called()
+        assert_exit(module, False)
+
+    def test_existing_user_disable(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(enabled=False), info)
+        assert info.enabled is False
+        assert_exit(module, True)

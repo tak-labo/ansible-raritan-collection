@@ -37,6 +37,11 @@ options:
     description: Username of the account to manage.
     required: true
     type: str
+  enabled:
+    description:
+      - Whether the account is enabled. A disabled account cannot log in to HTTP endpoints.
+      - Defaults to C(true) when the user is created. When omitted for an existing user, its enabled state is left unchanged.
+    type: bool
   state:
     description: Desired state of the user account.
     type: str
@@ -262,6 +267,17 @@ def _diff(target_user, before, after, role_names=None):
     return {'before': before, 'after': after}
 
 
+def _configure_enabled(info, p, default=None):
+    """Set info.enabled from the enabled option (or default). Returns True if changed."""
+    desired = p.get('enabled')
+    if desired is None:
+        desired = default
+    if desired is None or info.enabled == desired:
+        return False
+    info.enabled = desired
+    return True
+
+
 def _configure_roles(info, role_ids):
     """Set info.roleIds when it differs as a set. Returns True if changed."""
     if role_ids is None or set(info.roleIds or []) == set(role_ids):
@@ -349,6 +365,7 @@ def run_module(module):
             return
         if module.check_mode:
             planned = usermgmt.UserInfo()
+            _configure_enabled(planned, p, default=True)
             _configure_snmp(planned.snmpV3Settings, p)
             after = _snapshot(planned)
         else:
@@ -363,6 +380,7 @@ def run_module(module):
                     return
                 user = usermgmt.User(USER_TARGET_TEMPLATE.format(target_user), agent)
                 info = user.getInfo()
+                _configure_enabled(info, p, default=True)
                 _configure_snmp(info.snmpV3Settings, p)
                 _configure_roles(info, role_ids)
                 rc2 = user.updateAccountFull(new_pw, info)
@@ -389,7 +407,8 @@ def run_module(module):
 
     before = _snapshot(info)
     before_roles = current_role_names(info)
-    changed = _configure_snmp(info.snmpV3Settings, p)
+    changed = _configure_enabled(info, p)
+    changed = _configure_snmp(info.snmpV3Settings, p) or changed
     changed = _configure_roles(info, role_ids) or changed
     if roles_pending and before_roles != wanted_roles:
         changed = True
@@ -428,6 +447,7 @@ def main():
             target_user=dict(type='str', required=True),
             state=dict(type='str', default='present', choices=['present', 'absent']),
             new_password=dict(type='str', no_log=True),
+            enabled=dict(type='bool'),
             roles=dict(type='list', elements='str'),
             snmp_v3_enabled=dict(type='bool'),
             sec_level=dict(type='str', choices=list(SEC_LEVEL_MAP)),

@@ -13,6 +13,8 @@ Minor Changes
 - ``role`` - Returns ``diff`` (``before``/``after`` with the role description and sorted privileges, arguments as ``name:arg``) so ``--diff`` shows what would change
 - ``user_account`` - Returns ``diff`` with the non-secret fields (SNMPv3 settings and, when ``roles`` is used, the role names). Passwords and passphrases are never included
 
+- ``user_account`` - Added ``enabled`` option; new users are now created enabled (they were created disabled and could not log in to HTTP endpoints). Existing users are left unchanged when ``enabled`` is omitted
+
 Bugfixes
 --------
 
