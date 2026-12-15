@@ -28,7 +28,6 @@ options:
     description: Authentication password (PDU admin).
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -56,7 +55,6 @@ options:
       (the Raritan PDU API requires a new password whenever account info is
       updated). Not used when settings are already in the desired state.
     type: str
-    no_log: true
   roles:
     description: >
       Names of the roles assigned to the user (for example C(Admin), C(Operator) or a
@@ -85,14 +83,12 @@ options:
   auth_passphrase:
     description: Authentication passphrase. Only used when use_password_as_auth_passphrase is false.
     type: str
-    no_log: true
   use_auth_passphrase_as_priv_passphrase:
     description: Use the authentication passphrase as the privacy passphrase.
     type: bool
   priv_passphrase:
     description: Privacy passphrase. Only used when use_auth_passphrase_as_priv_passphrase is false.
     type: str
-    no_log: true
 """
 
 EXAMPLES = r"""
@@ -154,13 +150,13 @@ USER_TARGET_TEMPLATE = '/auth/user/{}'
 
 SEC_LEVEL_MAP = {
     'no_auth_no_priv': usermgmt.SnmpV3SecLevel.NO_AUTH_NO_PRIV,
-    'auth_no_priv':    usermgmt.SnmpV3SecLevel.AUTH_NO_PRIV,
-    'auth_priv':       usermgmt.SnmpV3SecLevel.AUTH_PRIV,
+    'auth_no_priv': usermgmt.SnmpV3SecLevel.AUTH_NO_PRIV,
+    'auth_priv': usermgmt.SnmpV3SecLevel.AUTH_PRIV,
 }
 
 AUTH_PROTO_MAP = {
-    'md5':    usermgmt.SnmpV3AuthProto.MD5,
-    'sha1':   usermgmt.SnmpV3AuthProto.SHA1,
+    'md5': usermgmt.SnmpV3AuthProto.MD5,
+    'sha1': usermgmt.SnmpV3AuthProto.SHA1,
     'sha224': usermgmt.SnmpV3AuthProto.SHA224,
     'sha256': usermgmt.SnmpV3AuthProto.SHA256,
     'sha384': usermgmt.SnmpV3AuthProto.SHA384,
@@ -168,17 +164,17 @@ AUTH_PROTO_MAP = {
 }
 
 PRIV_PROTO_MAP = {
-    'des':         usermgmt.SnmpV3PrivProto.DES,
-    'aes128':      usermgmt.SnmpV3PrivProto.AES128,
-    'aes192':      usermgmt.SnmpV3PrivProto.AES192,
-    'aes256':      usermgmt.SnmpV3PrivProto.AES256,
+    'des': usermgmt.SnmpV3PrivProto.DES,
+    'aes128': usermgmt.SnmpV3PrivProto.AES128,
+    'aes192': usermgmt.SnmpV3PrivProto.AES192,
+    'aes256': usermgmt.SnmpV3PrivProto.AES256,
     'aes192_3des': usermgmt.SnmpV3PrivProto.AES192_3DES,
     'aes256_3des': usermgmt.SnmpV3PrivProto.AES256_3DES,
 }
 
 _IDEMPOTENCY_FIELDS = [
-    ('snmp_v3_enabled',                        'enabled'),
-    ('use_password_as_auth_passphrase',        'usePasswordAsAuthPassphrase'),
+    ('snmp_v3_enabled', 'enabled'),
+    ('use_password_as_auth_passphrase', 'usePasswordAsAuthPassphrase'),
     ('use_auth_passphrase_as_priv_passphrase', 'useAuthPassphraseAsPrivPassphrase'),
 ]
 

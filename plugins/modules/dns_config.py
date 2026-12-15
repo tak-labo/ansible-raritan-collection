@@ -22,7 +22,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -72,10 +71,10 @@ from raritan.rpc import net
 NET_TARGET = '/net'
 
 _DNS_ERROR_MSGS = {
-    net.Net.ERR_DNS_TOO_MANY_SERVERS:        'too many DNS servers',
-    net.Net.ERR_DNS_INVALID_SERVER:          'invalid DNS server address',
+    net.Net.ERR_DNS_TOO_MANY_SERVERS: 'too many DNS servers',
+    net.Net.ERR_DNS_INVALID_SERVER: 'invalid DNS server address',
     net.Net.ERR_DNS_TOO_MANY_SEARCH_SUFFIXES: 'too many search suffixes',
-    net.Net.ERR_DNS_INVALID_SEARCH_SUFFIX:   'invalid search suffix',
+    net.Net.ERR_DNS_INVALID_SEARCH_SUFFIX: 'invalid search suffix',
 }
 
 

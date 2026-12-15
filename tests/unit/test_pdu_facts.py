@@ -39,7 +39,7 @@ def make_inlet_sensors(voltage=100.0, current=1.0, power=100.0, apparent=110.0,
 
 
 def make_thresholds(upper_critical=None, upper_warning=None,
-                     lower_warning=None, lower_critical=None):
+                    lower_warning=None, lower_critical=None):
     t = MagicMock()
     t.upperCriticalActive = upper_critical is not None
     t.upperCritical = upper_critical or 0.0
@@ -102,7 +102,7 @@ class TestPduFacts:
         mock_pm.Pdu.return_value = mock_pdu
         mock_pdu.getMetaData.return_value = meta or make_meta()
         mock_pdu.getSettings.return_value = settings or make_settings()
-        default_inlets = [MagicMock(getSensors=lambda: make_inlet_sensors())]
+        default_inlets = [MagicMock(getSensors=make_inlet_sensors)]
         mock_pdu.getInlets.return_value = inlets if inlets is not None else default_inlets
         mock_pdu.getOutlets.return_value = outlets if outlets is not None else []
         return mock_pdu

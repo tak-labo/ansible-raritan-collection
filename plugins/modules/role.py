@@ -23,7 +23,6 @@ options:
     description: Authentication password (PDU admin).
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -110,7 +109,7 @@ def _parse_privileges(items):
     """['switchOutlet:1', 'switchOutlet:2', 'viewLog'] -> {'switchOutlet': ['1', '2'], 'viewLog': []}"""
     merged = {}
     for item in items:
-        name, _, arg = item.partition(':')
+        name, _unused, arg = item.partition(':')
         args = merged.setdefault(name.strip(), [])
         if arg.strip():
             args.append(arg.strip())

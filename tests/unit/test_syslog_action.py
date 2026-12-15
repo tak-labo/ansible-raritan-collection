@@ -59,13 +59,13 @@ class TestSyslogAction:
         mock_event.Engine.return_value = mock_engine
         mock_engine.listActions.return_value = existing_actions or []
         mock_event.KeyValue.side_effect = make_kv
-        mock_event.Engine.Action.side_effect = lambda **kw: MagicMock(**kw)
+        mock_event.Engine.Action.side_effect = MagicMock
         return mock_engine
 
     def test_create_when_not_exists(self):
         module = make_module(base_params())
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             engine.addAction.return_value = (0, 'new-id')
             syslog_action.run_module(module)
@@ -79,7 +79,7 @@ class TestSyslogAction:
         existing = make_action(name='Test Syslog', server='192.168.1.200',
                                port='514')
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             syslog_action.run_module(module)
         engine.addAction.assert_not_called()
@@ -90,7 +90,7 @@ class TestSyslogAction:
         module = make_module(base_params(server='10.0.0.1'))
         existing = make_action(name='Test Syslog', server='192.168.1.200')
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             syslog_action.run_module(module)
         engine.modifyAction.assert_called_once()
@@ -100,7 +100,7 @@ class TestSyslogAction:
         module = make_module(base_params(port=5140))
         existing = make_action(name='Test Syslog', port='514')
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             syslog_action.run_module(module)
         engine.modifyAction.assert_called_once()
@@ -110,7 +110,7 @@ class TestSyslogAction:
         module = make_module(base_params(state='absent'))
         existing = make_action(name='Test Syslog')
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             syslog_action.run_module(module)
         engine.deleteAction.assert_called_once_with('act-1')
@@ -119,7 +119,7 @@ class TestSyslogAction:
     def test_absent_no_change_when_not_exists(self):
         module = make_module(base_params(state='absent'))
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             syslog_action.run_module(module)
         engine.deleteAction.assert_not_called()
@@ -128,7 +128,7 @@ class TestSyslogAction:
     def test_check_mode_does_not_call_add(self):
         module = make_module(base_params(), check_mode=True)
         with patch('syslog_action.get_agent') as mga, \
-             patch('syslog_action.event') as mev:
+                patch('syslog_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             syslog_action.run_module(module)
         engine.addAction.assert_not_called()

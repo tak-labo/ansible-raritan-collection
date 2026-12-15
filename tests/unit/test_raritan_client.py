@@ -49,7 +49,7 @@ class TestGetAgent:
 
     def test_raises_on_agent_instantiation_failure(self):
         with patch('raritan_client.Agent', side_effect=Exception('Connection refused')), \
-             pytest.raises(RaritanClientError, match='Connection refused'):
+                pytest.raises(RaritanClientError, match='Connection refused'):
             get_agent(
                 host='192.168.1.1',
                 username='admin',

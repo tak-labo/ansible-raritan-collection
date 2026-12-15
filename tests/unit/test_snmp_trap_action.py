@@ -64,7 +64,7 @@ class TestSnmpTrapAction:
     def test_create_when_not_exists(self):
         module = make_module(base_params())
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         engine.addAction.assert_called_once()
@@ -74,7 +74,7 @@ class TestSnmpTrapAction:
         module = make_module(base_params())
         existing = make_action()
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             snmp_trap_action.run_module(module)
         engine.addAction.assert_not_called()
@@ -87,7 +87,7 @@ class TestSnmpTrapAction:
         ))
         existing = make_action(dest1='10.0.0.1:162:public')
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             snmp_trap_action.run_module(module)
         engine.modifyAction.assert_called_once()
@@ -97,7 +97,7 @@ class TestSnmpTrapAction:
         module = make_module(base_params(notification_type='v3Trap'))
         existing = make_action(notif_type='v2Trap')
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             snmp_trap_action.run_module(module)
         engine.modifyAction.assert_called_once()
@@ -109,7 +109,7 @@ class TestSnmpTrapAction:
             {'host': '10.0.0.2', 'port': 162, 'community': 'public'},
         ]))
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         # Action() is mocked — inspect the keyword args passed to its constructor
@@ -122,7 +122,7 @@ class TestSnmpTrapAction:
     def test_empty_destinations_uses_defaults(self):
         module = make_module(base_params(destinations=[]))
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         kwargs = mev.Engine.Action.call_args[1]
@@ -135,7 +135,7 @@ class TestSnmpTrapAction:
         module = make_module(base_params(state='absent'))
         existing = make_action()
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[existing])
             snmp_trap_action.run_module(module)
         engine.deleteAction.assert_called_once_with('act-1')
@@ -144,7 +144,7 @@ class TestSnmpTrapAction:
     def test_absent_no_change_when_not_exists(self):
         module = make_module(base_params(state='absent'))
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         engine.deleteAction.assert_not_called()
@@ -153,7 +153,7 @@ class TestSnmpTrapAction:
     def test_check_mode_does_not_call_add(self):
         module = make_module(base_params(), check_mode=True)
         with patch('snmp_trap_action.get_agent') as mga, \
-             patch('snmp_trap_action.event') as mev:
+                patch('snmp_trap_action.event') as mev:
             engine = self._setup(mga, mev, existing_actions=[])
             snmp_trap_action.run_module(module)
         engine.addAction.assert_not_called()

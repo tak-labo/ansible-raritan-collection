@@ -1,0 +1,40 @@
+plugins/modules/datetime_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/datetime_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/dns_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/dns_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/event_rule.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/event_rule.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/inlet_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/inlet_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/outlet_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/outlet_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/pdu_backup.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_backup.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/pdu_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/pdu_facts.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_facts.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/role.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/role.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/snmp_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/snmp_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/snmp_trap_action.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/snmp_trap_action.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/syslog_action.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/syslog_action.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/user_account.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/user_account.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/module_utils/raritan_client.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/datetime_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/dns_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/event_rule.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/inlet_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/outlet_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_backup.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/pdu_facts.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/role.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/snmp_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/snmp_trap_action.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/syslog_action.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/user_account.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it

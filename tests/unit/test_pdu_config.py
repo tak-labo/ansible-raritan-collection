@@ -33,7 +33,7 @@ class TestPduConfig:
         current = current_settings
 
         with patch('pdu_config.get_agent') as mock_get_agent, \
-             patch('pdu_config.pdumodel') as mock_pdumodel:
+                patch('pdu_config.pdumodel') as mock_pdumodel:
 
             mock_agent = MagicMock()
             mock_get_agent.return_value = mock_agent
