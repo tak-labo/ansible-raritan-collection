@@ -37,6 +37,11 @@ options:
     description: Username of the account to manage.
     required: true
     type: str
+  enabled:
+    description:
+      - Whether the account is enabled. A disabled account cannot log in to HTTP endpoints.
+      - Defaults to C(true) when the user is created. When omitted for an existing user, its enabled state is left unchanged.
+    type: bool
   state:
     description: Desired state of the user account.
     type: str
@@ -217,15 +222,60 @@ def _configure_snmp(s, p):
     return changed
 
 
+class UnknownRoleError(ValueError):
+    """Raised when role names are not present on the PDU."""
+
+    def __init__(self, unknown, available):
+        super(UnknownRoleError, self).__init__('Unknown role(s) {}; available: {}'.format(
+            ', '.join(unknown), ', '.join(sorted(available))))
+        self.unknown = list(unknown)
+
+
 def _resolve_role_ids(agent, names):
-    """Map role names to role IDs. Raises ValueError naming unknown roles."""
+    """Map role names to role IDs. Raises UnknownRoleError naming unknown roles."""
     roles = usermgmt.RoleManager(ROLE_MANAGER_TARGET, agent).getAllRoles()
     by_name = {r.name: r.id for r in roles}
     unknown = [n for n in names if n not in by_name]
     if unknown:
-        raise ValueError('Unknown role(s) {}; available: {}'.format(
-            ', '.join(unknown), ', '.join(sorted(by_name))))
+        raise UnknownRoleError(unknown, by_name)
     return sorted({by_name[n] for n in names})
+
+
+def _enum_text(value):
+    return value if isinstance(value, str) else getattr(value, 'name', str(value))
+
+
+def _snapshot(info):
+    """Non-secret fields for --diff. Passphrases and passwords are never included."""
+    s = info.snmpV3Settings
+    return {
+        'enabled': info.enabled,
+        'snmp_v3_enabled': s.enabled,
+        'sec_level': _enum_text(s.secLevel),
+        'auth_protocol': _enum_text(s.authProtocol),
+        'priv_protocol': _enum_text(s.privProtocol),
+        'use_password_as_auth_passphrase': s.usePasswordAsAuthPassphrase,
+        'use_auth_passphrase_as_priv_passphrase': s.useAuthPassphraseAsPrivPassphrase,
+    }
+
+
+def _diff(target_user, before, after, role_names=None):
+    """Build the diff dict; roles are added (as names) only when the roles option is used."""
+    before, after = dict(before or {}, name=target_user), dict(after or {}, name=target_user)
+    if role_names is not None:
+        before['roles'], after['roles'] = role_names
+    return {'before': before, 'after': after}
+
+
+def _configure_enabled(info, p, default=None):
+    """Set info.enabled from the enabled option (or default). Returns True if changed."""
+    desired = p.get('enabled')
+    if desired is None:
+        desired = default
+    if desired is None or info.enabled == desired:
+        return False
+    info.enabled = desired
+    return True
 
 
 def _configure_roles(info, role_ids):
@@ -254,9 +304,19 @@ def run_module(module):
     target_user = p['target_user']
 
     role_ids = None
+    roles_pending = False
     if state == 'present' and p.get('roles') is not None:
         try:
             role_ids = _resolve_role_ids(agent, p['roles'])
+        except UnknownRoleError as e:
+            if not module.check_mode:
+                module.fail_json(msg='Failed to resolve roles: {}'.format(e))
+                return
+            # In check mode the role may be created by an earlier task of the same run
+            # (that task did not really create it), so assume it and report a change.
+            module.warn('Role(s) not found: {}. Assuming they are created by an earlier task; '
+                        'the role assignment is reported as changed.'.format(', '.join(e.unknown)))
+            roles_pending = True
         except Exception as e:
             module.fail_json(msg='Failed to resolve roles: {}'.format(e))
             return
@@ -268,10 +328,23 @@ def run_module(module):
         module.fail_json(msg='Failed to get account list: {}'.format(e))
         return
 
+    wanted_roles = sorted(set(p['roles'])) if (state == 'present' and p.get('roles') is not None) else None
+
+    def current_role_names(info):
+        if wanted_roles is None:
+            return None
+        by_id = {r.id: r.name for r in usermgmt.RoleManager(ROLE_MANAGER_TARGET, agent).getAllRoles()}
+        return sorted(by_id.get(i, str(i)) for i in (info.roleIds or []))
+
     if state == 'absent':
         if target_user not in account_names:
             module.exit_json(changed=False)
             return
+        try:
+            before = _snapshot(usermgmt.User(USER_TARGET_TEMPLATE.format(target_user), agent).getInfo())
+        except Exception:
+            before = {}
+        absent_diff = {'before': dict(before, name=target_user), 'after': {}}
         if not module.check_mode:
             try:
                 rc = mgr.deleteAccount(target_user)
@@ -281,7 +354,7 @@ def run_module(module):
             except Exception as e:
                 module.fail_json(msg='Failed to delete user {!r}: {}'.format(target_user, e))
                 return
-        module.exit_json(changed=True)
+        module.exit_json(changed=True, diff=absent_diff)
         return
 
     # state: present
@@ -290,7 +363,12 @@ def run_module(module):
         if not new_pw:
             module.fail_json(msg='new_password is required when creating a new user.')
             return
-        if not module.check_mode:
+        if module.check_mode:
+            planned = usermgmt.UserInfo()
+            _configure_enabled(planned, p, default=True)
+            _configure_snmp(planned.snmpV3Settings, p)
+            after = _snapshot(planned)
+        else:
             try:
                 # createAccountFull does not support high security levels (AUTH_PRIV/AUTH_NO_PRIV).
                 # Use a random temporary password so updateAccountFull can set the final
@@ -302,16 +380,19 @@ def run_module(module):
                     return
                 user = usermgmt.User(USER_TARGET_TEMPLATE.format(target_user), agent)
                 info = user.getInfo()
+                _configure_enabled(info, p, default=True)
                 _configure_snmp(info.snmpV3Settings, p)
                 _configure_roles(info, role_ids)
                 rc2 = user.updateAccountFull(new_pw, info)
                 if rc2 != 0:
                     module.fail_json(msg='Failed to configure user {!r} after creation: error code {}'.format(target_user, rc2))
                     return
+                after = _snapshot(info)
             except Exception as e:
                 module.fail_json(msg='Failed to create user {!r}: {}'.format(target_user, e))
                 return
-        module.exit_json(changed=True)
+        module.exit_json(changed=True, diff=_diff(
+            target_user, None, after, ([], wanted_roles) if wanted_roles is not None else None))
         return
 
     # User exists — update SNMPv3 settings if needed
@@ -324,8 +405,13 @@ def run_module(module):
         module.fail_json(msg='Failed to get user info for {!r}: {}'.format(target_user, e))
         return
 
-    changed = _configure_snmp(info.snmpV3Settings, p)
+    before = _snapshot(info)
+    before_roles = current_role_names(info)
+    changed = _configure_enabled(info, p)
+    changed = _configure_snmp(info.snmpV3Settings, p) or changed
     changed = _configure_roles(info, role_ids) or changed
+    if roles_pending and before_roles != wanted_roles:
+        changed = True
 
     if changed:
         new_pw = p.get('new_password')
@@ -346,7 +432,9 @@ def run_module(module):
             module.fail_json(msg='Failed to update user {!r}: {}'.format(target_user, e))
             return
 
-    module.exit_json(changed=changed)
+    module.exit_json(changed=changed, diff=_diff(
+        target_user, before, _snapshot(info),
+        (before_roles, wanted_roles) if wanted_roles is not None else None))
 
 
 def main():
@@ -359,6 +447,7 @@ def main():
             target_user=dict(type='str', required=True),
             state=dict(type='str', default='present', choices=['present', 'absent']),
             new_password=dict(type='str', no_log=True),
+            enabled=dict(type='bool'),
             roles=dict(type='list', elements='str'),
             snmp_v3_enabled=dict(type='bool'),
             sec_level=dict(type='str', choices=list(SEC_LEVEL_MAP)),

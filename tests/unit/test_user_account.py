@@ -8,6 +8,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../plugins/module
 import user_account
 
 
+def assert_exit(module, changed):
+    """exit_json is called once with the expected changed flag (and a diff)."""
+    module.exit_json.assert_called_once()
+    assert module.exit_json.call_args[1]['changed'] is changed
+
+
 def make_module(params, check_mode=False):
     m = MagicMock()
     m.params = params
@@ -52,6 +58,7 @@ def make_snmp_settings(enabled=False, sec_level=None, auth_proto=None,
 def make_user_info(snmp_settings=None):
     info = MagicMock()
     info.snmpV3Settings = snmp_settings or make_snmp_settings()
+    info.enabled = True
     return info
 
 
@@ -103,7 +110,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_no_change_when_matches(self):
         s = make_snmp_settings(
@@ -121,7 +128,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=False)
+        assert_exit(module, False)
 
     def test_change_auth_protocol(self):
         s = make_snmp_settings(enabled=True, sec_level='AUTH_PRIV',
@@ -136,7 +143,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_passphrase_always_triggers_change(self):
         s = make_snmp_settings(enabled=True, use_pw_as_auth=False)
@@ -153,7 +160,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_called_once()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_check_mode_does_not_call_update(self):
         info = make_user_info(make_snmp_settings(enabled=False))
@@ -163,7 +170,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, info)
             user_account.run_module(module)
         user.updateAccountFull.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_user_target_path(self):
         info = make_user_info(make_snmp_settings(enabled=False))
@@ -204,7 +211,7 @@ class TestUserAccount:
         # Two-step creation: createAccountFull(temp_pw) then updateAccountFull(new_pw)
         mgr.createAccountFull.assert_called_once()
         user.updateAccountFull.assert_called_once()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_create_fails_without_new_password(self):
         module = make_module(base_params(target_user='newuser', new_password=None))
@@ -222,7 +229,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, existing_users=[])
             user_account.run_module(module)
         mgr.createAccountFull.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     # ------------------------------------------------------------------
     # state: absent
@@ -235,7 +242,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_called_once_with('admin')
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_absent_no_change_when_user_missing(self):
         module = make_module(base_params(state='absent', target_user='ghost'))
@@ -244,7 +251,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=False)
+        assert_exit(module, False)
 
     def test_absent_check_mode_does_not_delete(self):
         module = make_module(base_params(state='absent', target_user='admin'), check_mode=True)
@@ -253,7 +260,7 @@ class TestUserAccount:
             mgr, user = self._setup(mga, mum, existing_users=['admin'])
             user_account.run_module(module)
         mgr.deleteAccount.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
 
 # ----------------------------------------------------------------------
@@ -301,20 +308,20 @@ class TestUserAccountRoles:
         module, _, user, _ = self._run(base_params(roles=['monitor']), info)
         assert info.roleIds == [2]
         user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_roles_no_change_when_same_set(self):
         info = self._info_matching_snmp([2, 1])
         module, _, user, _ = self._run(base_params(roles=['Operator', 'monitor']), info)
         user.updateAccountFull.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=False)
+        assert_exit(module, False)
 
     def test_roles_omitted_leaves_role_ids_alone(self):
         info = self._info_matching_snmp([1])
         module, _, user, mum = self._run(base_params(), info)
         assert info.roleIds == [1]
         mum.RoleManager.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=False)
+        assert_exit(module, False)
 
     def test_unknown_role_fails_with_available_names(self):
         info = self._info_matching_snmp([1])
@@ -340,7 +347,7 @@ class TestUserAccountRoles:
         info = self._info_matching_snmp([1])
         module, _, user, _ = self._run(base_params(roles=['monitor']), info, check_mode=True)
         user.updateAccountFull.assert_not_called()
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
 
     def test_create_user_with_roles(self):
         info = self._info_matching_snmp([])
@@ -349,4 +356,134 @@ class TestUserAccountRoles:
         mgr.createAccountFull.assert_called_once()
         assert info.roleIds == [2]
         user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
-        module.exit_json.assert_called_once_with(changed=True)
+        assert_exit(module, True)
+
+
+class TestUserAccountCheckModeRoles(TestUserAccountRoles):
+    """#32: a role created by an earlier task is not there in check mode."""
+
+    def test_unknown_role_in_check_mode_warns_and_reports_change(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['pending-role']), info, check_mode=True)
+        module.fail_json.assert_not_called()
+        module.warn.assert_called_once()
+        assert 'pending-role' in module.warn.call_args[0][0]
+        user.updateAccountFull.assert_not_called()
+        assert_exit(module, True)
+
+    def test_unknown_role_outside_check_mode_still_fails(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(roles=['pending-role']), info)
+        module.fail_json.assert_called_once()
+        module.warn.assert_not_called()
+        user.updateAccountFull.assert_not_called()
+
+    def test_unknown_role_in_check_mode_creating_user(self):
+        info = self._info_matching_snmp([])
+        module, mgr, _, _ = self._run(base_params(target_user='newuser', roles=['pending-role']),
+                                      info, check_mode=True, existing_users=[])
+        module.fail_json.assert_not_called()
+        mgr.createAccountFull.assert_not_called()
+        assert_exit(module, True)
+        assert module.exit_json.call_args[1]['diff']['after']['roles'] == ['pending-role']
+
+
+class TestUserAccountDiff(TestUserAccountRoles):
+    def _diff(self, params, info, **kw):
+        module, _, _, _ = self._run(params, info, **kw)
+        return module.exit_json.call_args[1]['diff']
+
+    def test_update_diff_has_roles_by_name(self):
+        info = self._info_matching_snmp([1])
+        d = self._diff(base_params(roles=['monitor']), info, check_mode=True)
+        assert d['before']['roles'] == ['Operator']
+        assert d['after']['roles'] == ['monitor']
+        assert d['before']['name'] == d['after']['name'] == 'admin'
+
+    def test_unchanged_diff_is_equal(self):
+        info = self._info_matching_snmp([2])
+        d = self._diff(base_params(roles=['monitor']), info)
+        assert d['before'] == d['after']
+
+    def test_snmp_change_shows_in_diff_and_roles_omitted(self):
+        info = self._info_matching_snmp([1])
+        info.snmpV3Settings.authProtocol = 'MD5'
+        d = self._diff(base_params(), info, check_mode=True)
+        assert d['before']['auth_protocol'] == 'MD5'
+        assert d['after']['auth_protocol'] == 'SHA256'
+        assert 'roles' not in d['before']
+
+    def test_diff_never_contains_secrets(self):
+        info = self._info_matching_snmp([1])
+        d = self._diff(base_params(auth_passphrase='SECRETAUTH', priv_passphrase='SECRETPRIV'),
+                       info, check_mode=True)
+        text = repr(d)
+        for secret in ('SECRETAUTH', 'SECRETPRIV', 'NewPassw0rd!'):
+            assert secret not in text
+
+    def test_create_diff(self):
+        info = self._info_matching_snmp([])
+        d = self._diff(base_params(target_user='newuser', roles=['monitor']), info,
+                       existing_users=[])
+        assert d['before'] == {'name': 'newuser', 'roles': []}
+        assert d['after']['roles'] == ['monitor']
+
+    def test_absent_diff(self):
+        info = self._info_matching_snmp([1])
+        d = self._diff(base_params(state='absent', roles=None), info)
+        assert d['after'] == {}
+        assert d['before']['name'] == 'admin'
+
+
+class TestUserAccountEnabled(TestUserAccountRoles):
+    def test_create_defaults_to_enabled(self):
+        info = self._info_matching_snmp([])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(target_user='newuser'), info, existing_users=[])
+        assert info.enabled is True
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is True
+
+    def test_create_enabled_false(self):
+        info = self._info_matching_snmp([])
+        info.enabled = False
+        module, _, _, _ = self._run(base_params(target_user='newuser', enabled=False), info,
+                                    existing_users=[])
+        assert info.enabled is False
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is False
+
+    def test_create_check_mode_diff_shows_enabled(self):
+        info = self._info_matching_snmp([])
+        module, mgr, _, mum = self._run(base_params(target_user='newuser'), info,
+                                        check_mode=True, existing_users=[])
+        mgr.createAccountFull.assert_not_called()
+        assert module.exit_json.call_args[1]['diff']['after']['enabled'] is True
+
+    def test_existing_user_unchanged_when_omitted(self):
+        info = self._info_matching_snmp([1])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(), info)
+        assert info.enabled is False
+        user.updateAccountFull.assert_not_called()
+        assert_exit(module, False)
+
+    def test_existing_user_enable_is_a_change(self):
+        info = self._info_matching_snmp([1])
+        info.enabled = False
+        module, _, user, _ = self._run(base_params(enabled=True), info)
+        assert info.enabled is True
+        user.updateAccountFull.assert_called_once_with('NewPassw0rd!', info)
+        d = module.exit_json.call_args[1]['diff']
+        assert d['before']['enabled'] is False and d['after']['enabled'] is True
+
+    def test_existing_user_already_matching_is_idempotent(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(enabled=True), info)
+        user.updateAccountFull.assert_not_called()
+        assert_exit(module, False)
+
+    def test_existing_user_disable(self):
+        info = self._info_matching_snmp([1])
+        module, _, user, _ = self._run(base_params(enabled=False), info)
+        assert info.enabled is False
+        assert_exit(module, True)
