@@ -46,7 +46,7 @@
       private: false
 
   tasks:
-    - name: Set thresholds on outlet {{ outlet_number }} sensor {{ sensor_name }}
+    - name: "Set thresholds on outlet and sensor: {{ outlet_number ~ ' ' ~ sensor_name }}"
       taklabo.raritan_xerus.outlet_config:
         host: "{{ pdu_host }}"
         username: "{{ pdu_user }}"
