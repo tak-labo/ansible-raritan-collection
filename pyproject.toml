@@ -3,7 +3,7 @@ testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
-    "ansible>=14.0.0",
+    "ansible>=15.1.0",
     "pytest>=9.2.0",
     "raritan==4.4.1.53217",
     "ruff>=0.8.0",
