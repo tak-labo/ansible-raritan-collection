@@ -4,6 +4,22 @@ taklabo.raritan_xerus Release Notes
 
 .. contents:: Topics
 
+Unreleased
+==========
+
+Minor Changes
+-------------
+
+- ``role`` - Returns ``diff`` (``before``/``after`` with the role description and sorted privileges, arguments as ``name:arg``) so ``--diff`` shows what would change
+- ``user_account`` - Returns ``diff`` with the non-secret fields (SNMPv3 settings and, when ``roles`` is used, the role names). Passwords and passphrases are never included
+
+- ``user_account`` - Added ``enabled`` option; new users are now created enabled (they were created disabled and could not log in to HTTP endpoints). Existing users are left unchanged when ``enabled`` is omitted
+
+Bugfixes
+--------
+
+- ``user_account`` - No longer fails in check mode when a role in ``roles`` does not exist yet (e.g. created by an earlier ``role`` task in the same run); warns and reports ``changed`` instead. Outside check mode an unknown role still fails
+
 v1.2.0
 ======
 
