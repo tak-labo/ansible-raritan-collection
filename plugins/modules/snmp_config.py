@@ -21,7 +21,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -35,11 +34,9 @@ options:
   read_community:
     description: SNMP v2 read community string.
     type: str
-    no_log: true
   write_community:
     description: SNMP v2 write community string.
     type: str
-    no_log: true
   sys_contact:
     description: SNMP sysContact value.
     type: str
@@ -80,13 +77,13 @@ from raritan.rpc import devsettings
 SNMP_TARGET = '/snmp'
 
 FIELD_MAP = [
-    ('v2_enabled',      'v2enable'),
-    ('v3_enabled',      'v3enable'),
-    ('read_community',  'readComm'),
+    ('v2_enabled', 'v2enable'),
+    ('v3_enabled', 'v3enable'),
+    ('read_community', 'readComm'),
     ('write_community', 'writeComm'),
-    ('sys_contact',     'sysContact'),
-    ('sys_name',        'sysName'),
-    ('sys_location',    'sysLocation'),
+    ('sys_contact', 'sysContact'),
+    ('sys_name', 'sysName'),
+    ('sys_location', 'sysLocation'),
 ]
 
 

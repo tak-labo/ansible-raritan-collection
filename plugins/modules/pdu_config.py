@@ -21,7 +21,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -32,7 +31,7 @@ options:
   startup_state:
     description: Power state on PDU startup.
     type: str
-    choices: [on, off, last_known]
+    choices: ['on', 'off', 'last_known']
   cycle_delay:
     description: Outlet power cycle delay in seconds.
     type: int
@@ -66,8 +65,8 @@ from raritan.rpc import pdumodel
 PDU_TARGET = '/model/pdu/0'
 
 STARTUP_STATE_MAP = {
-    'on':         pdumodel.Pdu.StartupState.SS_ON,
-    'off':        pdumodel.Pdu.StartupState.SS_OFF,
+    'on': pdumodel.Pdu.StartupState.SS_ON,
+    'off': pdumodel.Pdu.StartupState.SS_OFF,
     'last_known': pdumodel.Pdu.StartupState.SS_LASTKNOWN,
 }
 

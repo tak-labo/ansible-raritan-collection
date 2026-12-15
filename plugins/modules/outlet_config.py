@@ -22,7 +22,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -37,12 +36,12 @@ options:
   state:
     description: Desired power state. unchanged leaves current state alone.
     type: str
-    choices: [on, off, cycle, unchanged]
+    choices: ['on', 'off', 'cycle', 'unchanged']
     default: unchanged
   startup_state:
     description: Power state when PDU starts up.
     type: str
-    choices: [on, off, last_known]
+    choices: ['on', 'off', 'last_known']
   cycle_delay:
     description: Power cycle delay in seconds.
     type: int
@@ -158,8 +157,8 @@ from raritan.rpc import pdumodel
 PDU_TARGET = '/model/pdu/0'
 
 STARTUP_STATE_MAP = {
-    'on':         pdumodel.Outlet.StartupState.SS_ON,
-    'off':        pdumodel.Outlet.StartupState.SS_OFF,
+    'on': pdumodel.Outlet.StartupState.SS_ON,
+    'off': pdumodel.Outlet.StartupState.SS_OFF,
     'last_known': pdumodel.Outlet.StartupState.SS_LASTKNOWN,
 }
 
@@ -317,7 +316,7 @@ def run_module(module):
         for param_name, (value_attr, active_attr) in THRESHOLD_FIELDS.items():
             value = p.get(param_name)
             if value is not None and (getattr(thresholds, value_attr) != value
-                                       or not getattr(thresholds, active_attr)):
+                                      or not getattr(thresholds, active_attr)):
                 setattr(thresholds, value_attr, value)
                 setattr(thresholds, active_attr, True)
                 thresholds_changed = True

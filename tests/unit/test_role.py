@@ -75,8 +75,8 @@ class TestRole:
             mgr.deleteRole.return_value = 0
             mum.Role.return_value.updateFull.return_value = 0
             # Build real-ish privilege/info objects so assertions can read them back.
-            mum.Role.Privilege.side_effect = lambda name, args: make_priv(name, args)
-            mum.Role.Info.side_effect = lambda **kw: MagicMock(**kw)
+            mum.Role.Privilege.side_effect = make_priv
+            mum.Role.Info.side_effect = MagicMock
             role.run_module(module)
         return module, mgr, mum
 
@@ -97,13 +97,13 @@ class TestRole:
         assert_exit(module, True)
 
     def test_create_requires_privileges(self):
-        module, mgr, _ = self._run(base_params(privileges=None), [ADMIN])
+        module, mgr, _unused = self._run(base_params(privileges=None), [ADMIN])
         module.fail_json.assert_called_once()
         assert 'privileges' in module.fail_json.call_args[1]['msg']
         mgr.createRoleFull.assert_not_called()
 
     def test_create_check_mode(self):
-        module, mgr, _ = self._run(base_params(), [ADMIN], check_mode=True)
+        module, mgr, _unused = self._run(base_params(), [ADMIN], check_mode=True)
         mgr.createRoleFull.assert_not_called()
         assert_exit(module, True)
 
@@ -120,13 +120,13 @@ class TestRole:
     # --- privilege syntax --------------------------------------------------
 
     def test_privilege_args_are_grouped_by_name(self):
-        _module, mgr, _ = self._run(
+        _module, mgr, _unused = self._run(
             base_params(privileges=['viewLog', 'switchOutlet:1', 'switchOutlet:2']), [ADMIN])
-        _, info = mgr.createRoleFull.call_args[0]
+        _unused, info = mgr.createRoleFull.call_args[0]
         assert self._privs(info.privileges) == [('switchOutlet', ('1', '2')), ('viewLog', ())]
 
     def test_unknown_privilege_fails_with_available_names(self):
-        module, mgr, _ = self._run(base_params(privileges=['viewEverthing']), [ADMIN])
+        module, mgr, _unused = self._run(base_params(privileges=['viewEverthing']), [ADMIN])
         module.fail_json.assert_called_once()
         msg = module.fail_json.call_args[1]['msg']
         assert 'viewEverthing' in msg and 'viewEverything' in msg
@@ -151,61 +151,62 @@ class TestRole:
 
     def test_update_description_only(self):
         existing = make_role(2, 'monitor', [make_priv('viewEverything')], description='')
-        module, _, mum = self._run(base_params(privileges=None, description='Zabbix'), [ADMIN, existing])
+        module, _unused, mum = self._run(base_params(privileges=None, description='Zabbix'), [ADMIN, existing])
         assert existing.info.description == 'Zabbix'
         mum.Role.return_value.updateFull.assert_called_once()
         assert_exit(module, True)
 
     def test_omitted_options_leave_role_alone(self):
         existing = make_role(2, 'monitor', [make_priv('viewLog')], description='x')
-        module, _, mum = self._run(base_params(privileges=None, description=None), [ADMIN, existing])
+        module, _unused, mum = self._run(base_params(privileges=None, description=None), [ADMIN, existing])
         mum.Role.return_value.updateFull.assert_not_called()
         assert_exit(module, False)
 
     def test_update_check_mode(self):
         existing = make_role(2, 'monitor', [make_priv('viewLog')])
-        module, _, mum = self._run(base_params(), [ADMIN, existing], check_mode=True)
+        module, _unused, mum = self._run(base_params(), [ADMIN, existing], check_mode=True)
         mum.Role.return_value.updateFull.assert_not_called()
         assert_exit(module, True)
 
     def test_locked_role_cannot_be_changed(self):
-        module, _, mum = self._run(base_params(name='Admin', privileges=['viewEverything']), [ADMIN])
+        module, _unused, mum = self._run(base_params(name='Admin', privileges=['viewEverything']), [ADMIN])
         module.fail_json.assert_called_once()
         assert 'locked' in module.fail_json.call_args[1]['msg']
         mum.Role.return_value.updateFull.assert_not_called()
 
     def test_locked_role_unchanged_is_ok(self):
-        module, _, _ = self._run(base_params(name='Admin', privileges=['adminPrivilege']), [ADMIN])
+        module, _unused, _unused = self._run(base_params(name='Admin', privileges=['adminPrivilege']), [ADMIN])
         assert_exit(module, False)
 
     # --- absent --------------------------------------------------------------
 
     def test_absent_deletes(self):
         existing = make_role(2, 'monitor', [make_priv('viewEverything')])
-        module, mgr, _ = self._run(base_params(state='absent', privileges=None), [ADMIN, existing])
+        module, mgr, _unused = self._run(base_params(state='absent', privileges=None), [ADMIN, existing])
         mgr.deleteRole.assert_called_once_with('monitor')
         assert_exit(module, True)
 
     def test_absent_missing_is_noop(self):
-        module, mgr, _ = self._run(base_params(state='absent', privileges=None), [ADMIN])
+        module, mgr, _unused = self._run(base_params(state='absent', privileges=None), [ADMIN])
         mgr.deleteRole.assert_not_called()
         assert_exit(module, False)
 
     def test_absent_check_mode(self):
         existing = make_role(2, 'monitor', [make_priv('viewEverything')])
-        module, mgr, _ = self._run(base_params(state='absent', privileges=None), [ADMIN, existing], check_mode=True)
+        module, mgr, _unused = self._run(
+            base_params(state='absent', privileges=None), [ADMIN, existing], check_mode=True)
         mgr.deleteRole.assert_not_called()
         assert_exit(module, True)
 
     def test_absent_locked_fails(self):
-        module, mgr, _ = self._run(base_params(name='Admin', state='absent', privileges=None), [ADMIN])
+        module, mgr, _unused = self._run(base_params(name='Admin', state='absent', privileges=None), [ADMIN])
         module.fail_json.assert_called_once()
         mgr.deleteRole.assert_not_called()
 
     # --- plumbing ------------------------------------------------------------
 
     def test_role_manager_target_path(self):
-        _, _, mum = self._run(base_params(), [ADMIN])
+        _unused, _unused, mum = self._run(base_params(), [ADMIN])
         assert mum.RoleManager.call_args[0][0] == '/auth/role'
 
     def test_fail_on_connection_error(self):
@@ -220,7 +221,7 @@ class TestRoleDiff(TestRole):
     """--diff output: name, description and sorted privileges (arguments as name:arg)."""
 
     def _diff(self, params, roles, check_mode=True):
-        module, _, _ = self._run(params, roles, check_mode=check_mode)
+        module, _unused, _unused = self._run(params, roles, check_mode=check_mode)
         return module.exit_json.call_args[1]['diff']
 
     def test_create_diff(self):

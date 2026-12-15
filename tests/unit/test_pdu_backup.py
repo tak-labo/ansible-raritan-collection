@@ -39,7 +39,7 @@ class TestPduBackup:
     def test_raw_backup_creates_file(self, tmp_path):
         module = make_module(base_params(str(tmp_path)))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             self._setup_mocks(mga, mock_rawcfg=mraw)
             pdu_backup.run_module(module)
 
@@ -53,7 +53,7 @@ class TestPduBackup:
         module = make_module(base_params(
             str(tmp_path), method='bulk', bulk_password='secret', bulk_filter_profile='http_settings'))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.bulkcfg') as mbulk:
+                patch('pdu_backup.bulkcfg') as mbulk:
             self._setup_mocks(mga, mock_bulkcfg=mbulk)
             pdu_backup.run_module(module)
 
@@ -66,7 +66,7 @@ class TestPduBackup:
     def test_check_mode_does_not_write_file(self, tmp_path):
         module = make_module(base_params(str(tmp_path)), check_mode=True)
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             self._setup_mocks(mga, mock_rawcfg=mraw)
             pdu_backup.run_module(module)
 
@@ -79,7 +79,7 @@ class TestPduBackup:
         existing.write_bytes(b'CFG-DATA')
         module = make_module(base_params(str(tmp_path), filename='fixed.cfg'))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             self._setup_mocks(mga, mock_rawcfg=mraw)
             pdu_backup.run_module(module)
 
@@ -91,7 +91,7 @@ class TestPduBackup:
         existing.write_bytes(b'OLD-DATA')
         module = make_module(base_params(str(tmp_path), filename='fixed.cfg'))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             self._setup_mocks(mga, mock_rawcfg=mraw)
             pdu_backup.run_module(module)
 
@@ -103,7 +103,7 @@ class TestPduBackup:
         nested = tmp_path / 'nested' / 'dir'
         module = make_module(base_params(str(nested)))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             self._setup_mocks(mga, mock_rawcfg=mraw)
             pdu_backup.run_module(module)
 
@@ -114,7 +114,7 @@ class TestPduBackup:
     def test_fail_json_on_download_error(self, tmp_path):
         module = make_module(base_params(str(tmp_path)))
         with patch('pdu_backup.get_agent') as mga, \
-             patch('pdu_backup.rawcfg') as mraw:
+                patch('pdu_backup.rawcfg') as mraw:
             mga.return_value = MagicMock()
             mraw.download.side_effect = Exception('timeout')
             pdu_backup.run_module(module)

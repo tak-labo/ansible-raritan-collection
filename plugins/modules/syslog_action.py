@@ -23,7 +23,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -90,13 +89,13 @@ ACTION_TYPE = 'SendSyslogMessage'
 # names used elsewhere in this collection.
 SYSLOG_ARG_KEYS = {
     'server': 'SyslogServerName',
-    'port':   'SyslogServerPort',
+    'port': 'SyslogServerPort',
 }
 
 # Module only supports UDP syslog; these are required alongside SyslogServerName/Port.
 SYSLOG_STATIC_ARGS = {
-    'SyslogServerUseTcp':     '0',
-    'SyslogServerUseTls':     '0',
+    'SyslogServerUseTcp': '0',
+    'SyslogServerUseTls': '0',
     'SyslogServerNoBsdCompat': '0',
 }
 

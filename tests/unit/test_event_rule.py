@@ -87,7 +87,7 @@ class TestEventRule:
     def test_create_when_not_exists(self):
         module = make_module(base_params())
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             engine = self._setup(mga, mev)
             event_rule.run_module(module)
         engine.addRule.assert_called_once()
@@ -97,8 +97,8 @@ class TestEventRule:
         module = make_module(base_params())
         existing = make_rule(match_type='BOTH')
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev, \
-             patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
+                patch('event_rule.event') as mev, \
+                patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
             engine = self._setup(mga, mev, existing_rules=[existing])
             mev.Engine.Condition.MatchType.BOTH = 'BOTH'
             event_rule.run_module(module)
@@ -111,8 +111,8 @@ class TestEventRule:
         other_action = make_action(name='Other Action', action_id='action-002')
         existing = make_rule(action_ids=['action-001'], match_type='BOTH')
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev, \
-             patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
+                patch('event_rule.event') as mev, \
+                patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
             engine = self._setup(mga, mev,
                                  existing_actions=[make_action(), other_action],
                                  existing_rules=[existing])
@@ -124,8 +124,8 @@ class TestEventRule:
         module = make_module(base_params(event_id=['Outlet', '*', 'State']))
         existing = make_rule(event_id=['**'], match_type='BOTH')
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev, \
-             patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
+                patch('event_rule.event') as mev, \
+                patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
             engine = self._setup(mga, mev, existing_rules=[existing])
             event_rule.run_module(module)
         engine.modifyRule.assert_called_once()
@@ -135,8 +135,8 @@ class TestEventRule:
         module = make_module(base_params(enabled=False))
         existing = make_rule(enabled=True, match_type='BOTH')
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev, \
-             patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
+                patch('event_rule.event') as mev, \
+                patch.dict(event_rule.MATCH_TYPE_MAP, {'both': 'BOTH'}):
             engine = self._setup(mga, mev, existing_rules=[existing])
             event_rule.run_module(module)
         engine.modifyRule.assert_called_once()
@@ -146,7 +146,7 @@ class TestEventRule:
         module = make_module(base_params(state='absent'))
         existing = make_rule()
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             engine = self._setup(mga, mev, existing_rules=[existing])
             event_rule.run_module(module)
         engine.deleteRule.assert_called_once_with('rule-001')
@@ -155,7 +155,7 @@ class TestEventRule:
     def test_absent_no_change_when_not_exists(self):
         module = make_module(base_params(state='absent'))
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             engine = self._setup(mga, mev)
             event_rule.run_module(module)
         engine.deleteRule.assert_not_called()
@@ -164,7 +164,7 @@ class TestEventRule:
     def test_fail_when_action_not_found(self):
         module = make_module(base_params(action_names=['Nonexistent Action']))
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             self._setup(mga, mev)
             event_rule.run_module(module)
         module.fail_json.assert_called_once()
@@ -175,7 +175,7 @@ class TestEventRule:
         # (that task did not really create it), so this must not fail.
         module = make_module(base_params(action_names=['Created Earlier']), check_mode=True)
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             engine = self._setup(mga, mev)
             event_rule.run_module(module)
         module.fail_json.assert_not_called()
@@ -188,7 +188,7 @@ class TestEventRule:
     def test_check_mode_does_not_call_add(self):
         module = make_module(base_params(), check_mode=True)
         with patch('event_rule.get_agent') as mga, \
-             patch('event_rule.event') as mev:
+                patch('event_rule.event') as mev:
             engine = self._setup(mga, mev)
             event_rule.run_module(module)
         engine.addRule.assert_not_called()

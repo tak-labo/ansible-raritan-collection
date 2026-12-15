@@ -44,7 +44,7 @@ class TestSnmpConfig:
     def _run(self, params, current_cfg):
         module = make_module(params)
         with patch('snmp_config.get_agent') as mga, \
-             patch('snmp_config.devsettings') as mds:
+                patch('snmp_config.devsettings') as mds:
             mga.return_value = MagicMock()
             mock_snmp = MagicMock()
             mds.Snmp.return_value = mock_snmp
@@ -91,7 +91,7 @@ class TestSnmpConfig:
         module = make_module(base_params(v2_enabled=True), check_mode=True)
         cfg = make_cfg(v2enable=False)
         with patch('snmp_config.get_agent') as mga, \
-             patch('snmp_config.devsettings') as mds:
+                patch('snmp_config.devsettings') as mds:
             mga.return_value = MagicMock()
             mock_snmp = MagicMock()
             mds.Snmp.return_value = mock_snmp

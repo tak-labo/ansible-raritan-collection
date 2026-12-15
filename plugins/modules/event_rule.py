@@ -22,7 +22,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -103,9 +102,9 @@ from raritan.rpc import event
 ENGINE_TARGET = '/event_engine'
 
 MATCH_TYPE_MAP = {
-    'asserted':   event.Engine.Condition.MatchType.ASSERTED,
+    'asserted': event.Engine.Condition.MatchType.ASSERTED,
     'deasserted': event.Engine.Condition.MatchType.DEASSERTED,
-    'both':       event.Engine.Condition.MatchType.BOTH,
+    'both': event.Engine.Condition.MatchType.BOTH,
 }
 
 

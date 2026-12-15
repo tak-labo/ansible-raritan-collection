@@ -26,7 +26,6 @@ options:
     description: Authentication password.
     required: true
     type: str
-    no_log: true
   validate_certs:
     description: Validate TLS certificate.
     type: bool
@@ -51,7 +50,6 @@ options:
   bulk_password:
     description: Password to encrypt the bulk config file with. Only used when C(method=bulk).
     type: str
-    no_log: true
   bulk_filter_profile:
     description: Bulk configuration filter profile name to apply. Only used when C(method=bulk).
     type: str
