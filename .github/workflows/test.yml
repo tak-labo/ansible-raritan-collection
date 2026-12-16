@@ -13,8 +13,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Keep in sync with the dev dependency group in pyproject.toml.
-  RARITAN_SDK: raritan==4.3.13.52458
+  # Keep in sync with the dev dependency group in pyproject.toml. The SCEP
+  # JSON-RPC interface is included in the 4.4.1 SDK line.
+  RARITAN_SDK: raritan==4.4.1.53217
 
 jobs:
   ruff:
@@ -28,7 +29,7 @@ jobs:
       - run: uvx ruff check --output-format github .
 
   # Python / ansible-core pairs follow the ansible-core controller support
-  # matrix. The raritan SDK 4.3.13.52458 declares Python >= 3.8 and is pure
+  # matrix. The raritan SDK 4.4.1.53217 declares Python >= 3.8 and is pure
   # Python; the collection requires ansible-core >= 2.15 (meta/runtime.yml)
   # and Python >= 3.9 (README), so 2.15 / 3.9 is the floor.
   unit:
