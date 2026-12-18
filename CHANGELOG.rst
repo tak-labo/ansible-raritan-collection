@@ -4,6 +4,14 @@ taklabo.raritan_xerus Release Notes
 
 .. contents:: Topics
 
+Unreleased
+==========
+
+New Modules
+-----------
+
+- ``taklabo.raritan_xerus.scep_config`` - Configure native SCEP enrollment and automatic TLS certificate renewal on supported Raritan PDUs
+
 v1.3.0
 ======
 

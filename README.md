@@ -5,7 +5,7 @@ Ansible Collection for managing Raritan PDU and other devices.
 ## Requirements
 
 - Python >= 3.9
-- `raritan` pip package == 4.3.13.52458 (pinned to match tested firmware; see below)
+- `raritan` pip package compatible with the PDU firmware; the SCEP module requires SDK >= 4.4.1.53217
 - Raritan PDU firmware (tested with 4.3.13.5-52458 on PX3-5138JR)
 
 ## Installation
@@ -13,15 +13,16 @@ Ansible Collection for managing Raritan PDU and other devices.
     ansible-galaxy collection install taklabo.raritan_xerus
 
 Install Python dependency:
-
     pip install raritan==4.3.13.52458
-
+For `scep_config`, use a `raritan` SDK build >= 4.4.1.53217 that is compatible with the target PDU firmware.
 The `raritan` SDK's schema must match your PDU's firmware — a newer SDK
 version can declare fields your firmware doesn't return, which crashes
 `pdu_facts`/`dns_config` with a `KeyError`. `4.3.13.52458` matches the
 firmware build this collection is tested against; if your PDU runs a
 different firmware version, pick the matching `raritan` release instead
-of defaulting to the latest.
+of defaulting to the latest. Native SCEP certificate enrollment and renewal
+are documented for PX3/PX4 devices running Xerus firmware 4.4.0 or later;
+use an SDK build compatible with that firmware when using `scep_config`.
 
 ## Modules
 
@@ -36,6 +37,7 @@ of defaulting to the latest.
 | `taklabo.raritan_xerus.pdu_config` | Configure PDU-wide settings (name, startup state, cycle delay) |
 | `taklabo.raritan_xerus.pdu_facts` | Collect PDU facts (model, firmware, inlet sensors, outlet states) |
 | `taklabo.raritan_xerus.role` | Manage user roles and their privileges (create/update/delete) |
+| `taklabo.raritan_xerus.scep_config` | Configure native SCEP enrollment and automatic TLS certificate renewal |
 | `taklabo.raritan_xerus.snmp_config` | Configure SNMP v2/v3 settings |
 | `taklabo.raritan_xerus.snmp_trap_action` | Manage SNMP trap event actions in the PDU event engine |
 | `taklabo.raritan_xerus.syslog_action` | Manage syslog event actions in the PDU event engine |
@@ -191,6 +193,29 @@ Returns `ansible_facts.pdu` with the following keys:
 | `state` | str | no (default: present) | `present` to create/update, `absent` to delete |
 
 Privileges are compared as a set of (name, arguments) and validated against the PDU's `getAllPrivileges()` list; unknown names fail with the available list. Roles the PDU marks as locked (`Admin`) cannot be changed or deleted. Assign roles to users with `user_account`'s `roles` option.
+
+### scep_config
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `host` | str | yes | PDU hostname or IP address |
+| `username` | str | yes | Authentication username |
+| `password` | str | yes | Authentication password |
+| `validate_certs` | bool | no (default: true) | Validate the PDU TLS certificate |
+| `state` | str | no (default: present) | `present` enables/configures SCEP; `absent` discards SCEP settings and returns to manual certificate management |
+| `url` | str | required on initial enable | SCEP server URL |
+| `ca_cert_fingerprint` | str | required on initial enable | Trusted SCEP CA certificate fingerprint in the format expected by the PDU |
+| `renew_days_before_expiry` | int | required on initial enable | Start renewal when fewer than this many days remain |
+| `pending_wait_time_seconds` | int | no | Seconds between polls while the CA has a request pending |
+| `pending_retries` | int | no | Number of polls while the CA has a request pending |
+| `skip_verification_of_issued_cert_chain` | bool | no (default: false on initial enable) | Skip validation that the issued chain reaches the configured SCEP CA |
+| `challenge` | str | required on initial enable | Initial SCEP shared secret; hidden from Ansible output and not used during renewal |
+| `common_name` | str | required on initial enable | Certificate subject common name |
+| `country`, `state_or_province`, `locality`, `organization`, `organizational_unit` | str | no | Optional certificate subject fields |
+| `names` | list[str] | no | DNS names and/or IP addresses; defaults to the common name |
+| `rsa_key_length` | int | no (default: 2048 on initial enable) | RSA key size (`2048` or `3072`) |
+
+`url`, `ca_cert_fingerprint`, and `renew_days_before_expiry` can be changed idempotently after SCEP is enabled. Changing the initial subject, names, or key length requires discarding and enabling SCEP again; the module rejects a changed identity rather than silently ignoring it. `enableScep` starts a new initial enrollment, while `setSettings` cancels an in-progress enrollment and retries it immediately. Configure the SCEP server and CA policy before enabling this module. The native client is supported on PX3/PX4 devices with Xerus firmware 4.4.0 or later; check compatibility with the exact PDU model and SDK build before rollout.
 
 ### snmp_config
 

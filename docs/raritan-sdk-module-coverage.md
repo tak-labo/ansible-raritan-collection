@@ -21,7 +21,7 @@ DNS, `devsettings` only for SNMP); those are marked "partial".
 |---|---|---|
 | PDU hardware model | `pdumodel` | 🟡 partial |
 | Network & connectivity | `net`, `cascading`, `sx`, `serial`, `modbus` | 🟡 partial (`net` only) |
-| Auth & security | `auth`, `security`, `cert`, `usermgmt` | 🟡 partial (`usermgmt` only) |
+| Auth & security | `auth`, `security`, `cert`, `usermgmt` | 🟡 partial (`usermgmt`, `cert.Scep`) |
 | Notifications & events | `event`, `devsettings` (Smtp/Snmp/etc.), `logging` | 🟡 partial (`event` + SNMP only) |
 | System & firmware | `sys`, `firmware`, `bulkcfg`, `bulkrpc`, `rawcfg`, `cfg`, `production`, `test` | ❌ none |
 | Peripherals & physical I/O | `peripheral`, `portsmodel`, `usb`, `smartcard`, `smartlock`, `webcam`, `zigbee`, `hmi`, `display`, `dsam`, `assetmgrmodel` | ❌ none |
@@ -68,10 +68,12 @@ unimplemented.
 | `usermgmt` | `User`, `Role`, `RoleManager` | User accounts, roles, permissions | Settings/Resource |
 | `auth` | `AuthManager`, `LdapManager`, `RadiusManager` | Auth order, LDAP/RADIUS/TACACS+ | Settings |
 | `security` | `Security`, `RoleAccessControl`, `PasswordSettings` | Firewall, password policy, SSH, RSA | Settings |
-| `cert` | `ServerSSLCert` | SSL certificate management | Settings + action (CSR/import) |
+| `cert` | `ServerSSLCert`, `Scep` | TLS certificate management and SCEP enrollment/renewal | Settings + action |
 
-`user_account` covers `usermgmt` (accounts + SNMPv3, no roles). `auth`,
-`security`, and `cert` are entirely unimplemented — see the earlier
+`user_account` covers `usermgmt` (accounts + SNMPv3, no roles). `scep_config`
+covers native SCEP enrollment and automatic renewal through `cert.Scep` on
+compatible firmware. Manual certificate/CSR management through
+`ServerSSLCert`, plus `auth` and `security`, remain unimplemented — see the
 recommendation to prioritize `security_config` and `auth_config`.
 
 ### Notifications & events — 🟡 partial (`event` + SNMP only)
@@ -164,7 +166,7 @@ Fully covered by `datetime_config`.
 Per the earlier analysis (see conversation / commit history), the top
 candidates for new modules, in priority order, are: `security_config`
 (`security.Security`), `auth_config` (`auth.*Manager`), `smtp_config`
-(`devsettings.Smtp`), `network_interface_config` (`net.InterfaceSettings`/
-`net.Services`), and `cert_config` (`cert.ServerSSLCert`) — all Settings-
-or Resource-shaped and high real-world value. `peripheral.DeviceSlot` is
-the natural next step for sensor-pattern extension specifically.
+(`devsettings.Smtp`), and `network_interface_config` (`net.InterfaceSettings`/
+`net.Services`) — all Settings- or Resource-shaped and high real-world value.
+`peripheral.DeviceSlot` is the natural next step for sensor-pattern extension
+specifically.

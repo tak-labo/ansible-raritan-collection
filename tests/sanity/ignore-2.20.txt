@@ -38,3 +38,6 @@ plugins/modules/snmp_config.py import-3.13!skip  # raritan SDK is not installed 
 plugins/modules/snmp_trap_action.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
 plugins/modules/syslog_action.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
 plugins/modules/user_account.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/scep_config.py validate-modules:import-error  # raritan SDK is not installed here; unit tests cover it
+plugins/modules/scep_config.py validate-modules:missing-gplv3-license  # MIT licensed, see LICENSE
+plugins/modules/scep_config.py import-3.13!skip  # raritan SDK is not installed here; unit tests cover it
